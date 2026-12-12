@@ -8,7 +8,11 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "dev.msms.bica"
+      "bundleIdentifier": "dev.msms.bica",
+      "infoPlist": {
+        "NSSpeechRecognitionUsageDescription": "Bica checks your spoken Portuguese with speech recognition.",
+        "NSMicrophoneUsageDescription": "Bica uses the microphone so you can practise saying Portuguese sentences."
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -18,7 +22,17 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "dev.msms.bica"
+      "package": "dev.msms.bica",
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -54,10 +68,17 @@
         "asyncRoutes": {
           "web": true
         }
+      },
+      "eas": {
+        "projectId": "d05580fc-881c-4d46-b1ec-d1717529d4fc"
       }
     },
     "runtimeVersion": {
       "policy": "appVersion"
+    },
+    "owner": "sammyp3pper",
+    "updates": {
+      "url": "https://u.expo.dev/d05580fc-881c-4d46-b1ec-d1717529d4fc"
     }
   }
 }
