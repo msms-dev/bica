@@ -62,6 +62,8 @@ export type Stop = {
   build: string[];
   /** Short teaching points shown during the lesson. */
   points: string[];
+  /** A conversation or short text, line by line, shown instead of a single sentence. */
+  lines?: { speaker: string; sentence: string }[];
 };
 
 export type Unit = {

@@ -34,6 +34,7 @@ test('every stop points at real sentences and words', () => {
     assert.ok(sentenceById[stop.anchor], `${stop.id}: anchor ${stop.anchor}`);
     for (const id of [...stop.swaps, ...stop.build]) assert.ok(sentenceById[id], `${stop.id}: sentence ${id}`);
     for (const w of stop.focus) assert.ok(wordById[w], `${stop.id}: focus ${w}`);
+    for (const l of stop.lines ?? []) assert.ok(sentenceById[l.sentence], `${stop.id}: line ${l.sentence}`);
     assert.ok(stop.build.length > 0, `${stop.id} has nothing to build`);
     assert.ok(stop.points.length > 0, `${stop.id} has no teaching points`);
   }

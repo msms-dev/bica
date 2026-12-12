@@ -6,6 +6,7 @@ import { useSpokenWord } from '../audio/spoken.ts';
 import { useStore } from '../engine/store.tsx';
 import { tokenText, wordById, type Sentence } from '../course/index.ts';
 import type { Part } from '../course/types.ts';
+import { tokenOffsets } from '../course/offsets.ts';
 import { colors, fonts, partColor, radius } from '../theme/tokens.ts';
 import { SpeakerIcon } from './icons.tsx';
 import { Button, Muted } from './ui.tsx';
@@ -55,6 +56,8 @@ export function SentenceView({
   onPressWord?: (index: number) => void;
 }) {
   const spoken = useSpokenWord(sentence.id);
+  // Each word exactly as written in the sentence, capitals and all.
+  const spans = useMemo(() => tokenOffsets(sentence), [sentence]);
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, rowGap: 10 }}>
       {sentence.tokens.map((t, i) => {
@@ -83,7 +86,7 @@ export function SentenceView({
             >
               <Text style={{ fontFamily: fonts.serif, fontSize: size, color: dim ? '#8A8F9C' : c.ink }}>
                 {t.hyphen ? '-' : ''}
-                {tokenText(t)}
+                {sentence.pt.slice(spans[i].start, spans[i].end)}
               </Text>
             </View>
             {gloss ? (

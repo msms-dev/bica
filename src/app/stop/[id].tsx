@@ -98,15 +98,19 @@ export default function StopScreen() {
               STOP {stop.id} · {stop.title.toUpperCase()}
             </Text>
             <Text style={{ fontFamily: fonts.serif, fontSize: 24, color: colors.ink }}>
-              {stop.adds === 'sounds' ? 'Listen first' : 'First, the whole sentence'}
+              {stop.lines ? (stop.lines[0].speaker ? 'The conversation' : 'Read it through') : stop.adds === 'sounds' ? 'Listen first' : 'First, the whole sentence'}
             </Text>
           </View>
-          <View style={card}>
-            <SentenceView sentence={anchor} size={24} />
-            <Text style={{ fontFamily: fonts.sans, fontSize: 16, color: colors.muted }}>{anchor.en}</Text>
-            {anchor.formal ? <Muted>Polite form, for o senhor / a senhora.</Muted> : null}
-            <PlayButtons text={anchor.pt} clipId={anchor.id} />
-          </View>
+          {stop.lines ? (
+            <Conversation lines={stop.lines} />
+          ) : (
+            <View style={card}>
+              <SentenceView sentence={anchor} size={24} />
+              <Text style={{ fontFamily: fonts.sans, fontSize: 16, color: colors.muted }}>{anchor.en}</Text>
+              {anchor.formal ? <Muted>Polite form, for o senhor / a senhora.</Muted> : null}
+              <PlayButtons text={anchor.pt} clipId={anchor.id} />
+            </View>
+          )}
           <View style={{ backgroundColor: colors.accentTint, borderRadius: radius.md, padding: 14, gap: 8 }}>
             {stop.points.map((p, n) => (
               <Text key={n} style={{ fontFamily: fonts.sans, fontSize: 15, lineHeight: 22, color: colors.ink }}>
@@ -183,6 +187,31 @@ export default function StopScreen() {
         </View>
       ) : null}
     </Screen>
+  );
+}
+
+/** A conversation or short text: each line in colour with its speaker and its own play buttons. */
+function Conversation({ lines }: { lines: { speaker: string; sentence: string }[] }) {
+  const speakers = [...new Set(lines.map((l) => l.speaker).filter(Boolean))];
+  return (
+    <View style={card}>
+      {lines.map((l, n) => {
+        const s = sentenceById[l.sentence];
+        const right = speakers.length > 1 && l.speaker === speakers[1];
+        return (
+          <View key={n} style={{ gap: 6, paddingVertical: 6, borderTopWidth: n ? 1 : 0, borderTopColor: colors.surfaceInset, alignItems: right ? 'flex-end' : 'flex-start' }}>
+            {l.speaker ? (
+              <Text style={{ fontFamily: fonts.sansSemi, fontSize: 11, letterSpacing: 0.6, color: right ? colors.warn : colors.accent }}>{l.speaker.toUpperCase()}</Text>
+            ) : null}
+            <SentenceView sentence={s} gloss={false} size={18} />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'stretch', justifyContent: 'space-between' }}>
+              <Muted style={{ flex: 1 }}>{s.en}</Muted>
+              <PlayButtons text={s.pt} clipId={s.id} compact />
+            </View>
+          </View>
+        );
+      })}
+    </View>
   );
 }
 

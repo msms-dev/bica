@@ -199,6 +199,29 @@ export const LEXICON: Word[] = [
   { id: 'pastel', pt: 'pastel', en: 'pastry', part: 'noun', gender: 'm', plural: 'pastéis', packs: ['food'], note: 'Pastel de nata: the custard tart.' },
   { id: 'nata', pt: 'nata', en: 'cream', part: 'noun', gender: 'f', packs: ['food'] },
   { id: 'talvez', pt: 'talvez', en: 'maybe', part: 'little' },
+
+  // Unit 12
+  { id: 'desejar', pt: 'desejar', en: 'to wish, to want (polite)', part: 'verb', note: 'O que deseja? is what staff say: "What would you like?"' },
+  { id: 'sair', pt: 'sair', en: 'to leave, to go out', part: 'verb' },
+  { id: 'bica', pt: 'bica', en: 'espresso (Lisbon word)', part: 'noun', gender: 'f', packs: ['food'], note: 'In Lisbon, uma bica is an espresso. In Porto people say um cimbalino.' },
+  { id: 'coisa', pt: 'coisa', en: 'thing', part: 'noun', gender: 'f' },
+  { id: 'euro', pt: 'euro', en: 'euro', part: 'noun', gender: 'm' },
+  { id: 'quilo', pt: 'quilo', en: 'kilo', part: 'noun', gender: 'm', packs: ['food'] },
+  { id: 'bilhete', pt: 'bilhete', en: 'ticket', part: 'noun', gender: 'm', packs: ['travel'] },
+  { id: 'ida', pt: 'ida', en: 'outward trip, one way', part: 'noun', gender: 'f', packs: ['travel'] },
+  { id: 'volta', pt: 'volta', en: 'return', part: 'noun', gender: 'f', packs: ['travel'] },
+  { id: 'comboio', pt: 'comboio', en: 'train', part: 'noun', gender: 'm', packs: ['travel'], note: 'Comboio is the Portugal word. In Brazil it is trem.' },
+  { id: 'torrada', pt: 'torrada', en: 'toast', part: 'noun', gender: 'f', packs: ['food'] },
+  { id: 'trabalho', pt: 'trabalho', en: 'work, job', part: 'noun', gender: 'm', packs: ['work'] },
+  { id: 'autocarro', pt: 'autocarro', en: 'bus', part: 'noun', gender: 'm', packs: ['travel'], note: 'Autocarro is the Portugal word. In Brazil it is ônibus.' },
+  { id: 'familia', pt: 'família', en: 'family', part: 'noun', gender: 'f', packs: ['family'] },
+  { id: 'fruta', pt: 'fruta', en: 'fruit', part: 'noun', gender: 'f', packs: ['food'] },
+  { id: 'algum', pt: 'algum', en: 'some, any', part: 'little', feminine: 'alguma' },
+  { id: 'mais', pt: 'mais', en: 'more, else', part: 'little' },
+  { id: 'aqui', pt: 'aqui', en: 'here', part: 'little' },
+  { id: 'so', pt: 'só', en: 'only, just', part: 'little' },
+  { id: 'depois', pt: 'depois', en: 'then, afterwards', part: 'little' },
+  { id: 'cinquenta', pt: 'cinquenta', en: 'fifty', part: 'little' },
 ];
 
 export const wordById: Record<string, Word> = Object.fromEntries(LEXICON.map((w) => [w.id, w]));

@@ -10,7 +10,7 @@ for (const u of UNITS.filter((x) => x.id >= from && x.id <= to && x.stops.length
     out.push(`**Stop ${st.id} · ${st.title}**`, '');
     for (const p of st.points) out.push(`- ${p}`);
     out.push('', '| Portuguese | English | Word by word |', '| --- | --- | --- |');
-    const ids = [...new Set([st.anchor, ...st.swaps, ...st.build])];
+    const ids = [...new Set([...(st.lines ?? []).map((l) => l.sentence), st.anchor, ...st.swaps, ...st.build])];
     for (const id of ids) {
       const s = sentenceById[id];
       const gloss = s.tokens.map((t) => t.gloss.startsWith("(") ? `${tokenText(t)} ${t.gloss}` : `${tokenText(t)} (${t.gloss})`).join(' · ');
