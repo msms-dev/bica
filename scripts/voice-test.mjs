@@ -1,0 +1,42 @@
+// Makes 10 test clips with Rodrigo so the tutor can confirm the accent and the speed
+// before any batch audio is generated.
+// Usage: ELEVENLABS_API_KEY=$(cat ~/.secrets/elevenlabs_key) node scripts/voice-test.mjs [speed]
+// Writes audio-test/01.mp3 … 10.mp3 (gitignored). Optional speed overrides the config (0.7–1.2).
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+
+const config = JSON.parse(readFileSync(new URL('./voice.config.json', import.meta.url), 'utf8'));
+const speed = process.argv[2] ? Number(process.argv[2]) : config.settings.speed;
+
+const key = process.env.ELEVENLABS_API_KEY;
+if (!key) throw new Error('Set ELEVENLABS_API_KEY first, for example: ELEVENLABS_API_KEY=$(cat ~/.secrets/elevenlabs_key)');
+
+const SENTENCES = [
+  'Bom dia, chamo-me Maxwell.',
+  'Quero um café, por favor.',
+  'Eu não gosto de sopa fria.',
+  'A sopa está quente.',
+  'O pão está na mesa da cozinha.',
+  'Onde é que compras o peixe?',
+  'Amanhã vou cozinhar bacalhau.',
+  'Estou a cozinhar o jantar.',
+  'Ontem comi peixe grelhado no restaurante.',
+  'Se tiver tempo, gostava de aprender a fazer pastéis de nata.',
+];
+
+mkdirSync('audio-test', { recursive: true });
+for (const [i, text] of SENTENCES.entries()) {
+  const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${config.voiceId}?output_format=mp3_44100_128`, {
+    method: 'POST',
+    headers: { 'xi-api-key': key, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      text,
+      model_id: config.modelId,
+      voice_settings: { ...config.settings, speed },
+    }),
+  });
+  if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
+  const file = `audio-test/${String(i + 1).padStart(2, '0')}.mp3`;
+  writeFileSync(file, Buffer.from(await res.arrayBuffer()));
+  console.log(`${file}  ${text}`);
+}
+console.log(`Done at speed ${speed}. Play them in Finder (space bar previews).`);

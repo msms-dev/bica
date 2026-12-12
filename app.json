@@ -1,0 +1,63 @@
+{
+  "expo": {
+    "name": "Bica",
+    "slug": "bica",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "dev.msms.bica"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#FBFAF7",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "dev.msms.bica"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-splash-screen",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Bica uses the microphone so you can practise saying Portuguese sentences."
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Bica uses the microphone so you can practise saying Portuguese sentences.",
+          "speechRecognitionPermission": "Bica checks your spoken Portuguese with speech recognition."
+        }
+      ]
+    ],
+    "scheme": "bica",
+    "backgroundColor": "#FBFAF7",
+    "experiments": {
+      "typedRoutes": true
+    },
+    "splash": {
+      "backgroundColor": "#FBFAF7"
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      }
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    }
+  }
+}

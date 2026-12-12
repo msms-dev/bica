@@ -1,0 +1,14 @@
+{
+  "voiceName": "Rodrigo",
+  "voiceId": "A6CfBSp8JazAJyTxRmON",
+  "modelId": "eleven_multilingual_v2",
+  "settings": {
+    "stability": 0.75,
+    "similarity_boost": 0.8,
+    "style": 0,
+    "use_speaker_boost": true,
+    "speed": 0.85
+  },
+  "appSlowRate": 0.75,
+  "notes": "speed 0.85 is the normal speed in the app (Rodrigo is quick at 1.0). The app's slow button plays clips at appSlowRate on top of that."
+}
