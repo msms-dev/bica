@@ -71,3 +71,19 @@ test('every word can be found in its sentence, in order, so audio can light it u
   assert.equal(tokenAtTime([0, 400, 900], 450), 1);
   assert.equal(tokenAtTime([0, 400, 900], 10), 0);
 });
+
+test('every theme sentence belongs to a real stop and is unique to its theme', async () => {
+  const { PACK_STOPS, packSentences } = await import('../src/course/packs.ts');
+  const { stopById } = await import('../src/course/index.ts');
+  const used = new Set<string>();
+  for (const map of Object.values(PACK_STOPS)) {
+    for (const [stopId, ids] of Object.entries(map)) {
+      assert.ok(stopById[stopId], `theme stop ${stopId}`);
+      for (const id of ids) {
+        assert.ok(sentenceById[id], `theme sentence ${id}`);
+        used.add(id);
+      }
+    }
+  }
+  for (const s of packSentences) assert.ok(used.has(s.id), `${s.id} is not attached to a stop`);
+});

@@ -9,6 +9,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { UNITS, sentenceById, wordById, tokenText } from '../src/course/index.ts';
+import { PACK_STOPS } from '../src/course/packs.ts';
 
 const config = JSON.parse(readFileSync(new URL('./voice.config.json', import.meta.url), 'utf8'));
 const args = process.argv.slice(2);
@@ -20,6 +21,7 @@ const units = wanted.includes('all') ? UNITS.filter((u) => u.stops.length) : wan
 // Everything said aloud in these units: their sentences, and every word in them (not names).
 const sentenceIds = new Set();
 for (const u of units) for (const st of u.stops) for (const id of [st.anchor, ...st.swaps, ...st.build, ...(st.lines ?? []).map((l) => l.sentence)]) sentenceIds.add(id);
+for (const u of units) for (const st of u.stops) for (const map of Object.values(PACK_STOPS)) for (const id of map[st.id] ?? []) sentenceIds.add(id);
 const wordIds = new Set();
 for (const id of sentenceIds) for (const t of sentenceById[id].tokens) wordIds.add(t.w);
 

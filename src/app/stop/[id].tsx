@@ -8,6 +8,7 @@ import { streakDays, XP } from '../../engine/learner.ts';
 import { Button, Muted, Screen } from '../../components/ui.tsx';
 import { Choice, PartTag, PlayButtons, SentenceView, TileBuilder, WordCard, meaningOptions, quizzable } from '../../components/bica.tsx';
 import { SayIt } from '../../components/SayIt.tsx';
+import { PACK_NAMES, packSwaps } from '../../course/packs.ts';
 import { colors, fonts, radius } from '../../theme/tokens.ts';
 import Svg, { Path } from 'react-native-svg';
 
@@ -27,6 +28,10 @@ export default function StopScreen() {
   const { state, now, finishStop } = useStore();
   const stop = stopById[id] ?? ALL_STOPS[0];
   const anchor = sentenceById[stop.anchor];
+  const pack = state.settings.pack;
+  const themed = packSwaps(stop.id, pack);
+  const swaps = [...stop.swaps, ...themed];
+  const gymSentences = [stop.anchor, ...stop.build, ...themed];
 
   const steps: Step[] = useMemo(() => {
     const words: Step[] = stop.focus.map((w, i) => ({ kind: 'word' as const, wordId: w, last: i === stop.focus.length - 1 }));
@@ -45,12 +50,12 @@ export default function StopScreen() {
   const answered = (ok: boolean) => {
     setScore((s) => ({ right: s.right + (ok ? 1 : 0), total: s.total + 1 }));
     if (steps[i + 1]?.kind === 'done') {
-      finishStop(stop.id, wordsOfStop(stop).filter(quizzable), [stop.anchor, ...stop.build]);
+      finishStop(stop.id, wordsOfStop(stop).filter(quizzable), gymSentences);
     }
     next();
   };
   const advance = () => {
-    if (steps[i + 1]?.kind === 'done') finishStop(stop.id, wordsOfStop(stop).filter(quizzable), [stop.anchor, ...stop.build]);
+    if (steps[i + 1]?.kind === 'done') finishStop(stop.id, wordsOfStop(stop).filter(quizzable), gymSentences);
     next();
   };
 
@@ -118,7 +123,7 @@ export default function StopScreen() {
               </Text>
             ))}
           </View>
-          {stop.focus.length === 0 && stop.swaps.length ? <Swaps ids={stop.swaps} /> : null}
+          {stop.focus.length === 0 && swaps.length ? <Swaps ids={swaps} themed={themed} theme={pack} /> : null}
           {stop.focus.length ? <Muted>Next, each word in its place.</Muted> : null}
         </>
       ) : null}
@@ -133,7 +138,7 @@ export default function StopScreen() {
             <SentenceView sentence={anchor} highlight={anchor.tokens.findIndex((t) => t.w === step.wordId)} size={19} />
           </View>
           <WordCard wordId={step.wordId} form={anchor.tokens.find((t) => t.w === step.wordId)?.t} />
-          {step.last && stop.swaps.length ? <Swaps ids={stop.swaps} /> : null}
+          {step.last && swaps.length ? <Swaps ids={swaps} themed={themed} theme={pack} /> : null}
         </>
       ) : null}
 
@@ -215,14 +220,20 @@ function Conversation({ lines }: { lines: { speaker: string; sentence: string }[
   );
 }
 
-function Swaps({ ids }: { ids: string[] }) {
+function Swaps({ ids, themed = [], theme }: { ids: string[]; themed?: string[]; theme?: string }) {
   return (
     <View style={card}>
       <Muted>Swap it in · tap to hear</Muted>
       {ids.map((sid) => {
         const s = sentenceById[sid];
+        const isThemed = themed.includes(sid) && theme && theme in PACK_NAMES;
         return (
           <View key={sid} style={{ gap: 6, paddingVertical: 6, borderTopWidth: 1, borderTopColor: colors.surfaceInset }}>
+            {isThemed ? (
+              <Text style={{ fontFamily: fonts.sansSemi, fontSize: 11, letterSpacing: 0.6, color: colors.good }}>
+                {PACK_NAMES[theme as keyof typeof PACK_NAMES].toUpperCase()} WORDS
+              </Text>
+            ) : null}
             <SentenceView sentence={s} gloss={false} size={17} />
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
               <Muted style={{ flex: 1 }}>{s.en}</Muted>

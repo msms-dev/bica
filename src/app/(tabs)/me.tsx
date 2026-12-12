@@ -43,7 +43,11 @@ export default function MeScreen() {
             { value: 'none', label: 'Mix' },
           ]}
         />
-        {s.pack !== 'food' ? <Muted>The first units use food words. More theme words arrive with later units.</Muted> : null}
+        <Muted>
+          {s.pack === 'food' || s.pack === 'none'
+            ? 'The course examples already use plenty of food and everyday words.'
+            : 'Lessons add extra example sentences with these words, and they come into your Gym too.'}
+        </Muted>
       </View>
 
       <View style={card}>

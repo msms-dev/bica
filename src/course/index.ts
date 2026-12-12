@@ -14,6 +14,7 @@ import { sentences9, unit9 } from './units/unit9.ts';
 import { sentences10, unit10 } from './units/unit10.ts';
 import { sentences11, unit11 } from './units/unit11.ts';
 import { sentences12, unit12 } from './units/unit12.ts';
+import { packSentences } from './packs.ts';
 
 /** A unit on the map. Units still being written have no stops yet. */
 export type UnitEntry = Unit & { preview: { pt: string; en: string } };
@@ -21,7 +22,7 @@ export type UnitEntry = Unit & { preview: { pt: string; en: string } };
 /** Units still being written. */
 const planned: Omit<UnitEntry, 'stops' | 'anchor'>[] = [];
 
-export const SENTENCES: Sentence[] = [...sentences0, ...sentences1, ...sentences2, ...sentences3, ...sentences4, ...sentences5, ...sentences6, ...sentences7, ...sentences8, ...sentences9, ...sentences10, ...sentences11, ...sentences12];
+export const SENTENCES: Sentence[] = [...sentences0, ...sentences1, ...sentences2, ...sentences3, ...sentences4, ...sentences5, ...sentences6, ...sentences7, ...sentences8, ...sentences9, ...sentences10, ...sentences11, ...sentences12, ...packSentences];
 export const sentenceById: Record<string, Sentence> = Object.fromEntries(SENTENCES.map((s) => [s.id, s]));
 
 const written: Unit[] = [unit0, unit1, unit2, unit3, unit4, unit5, unit6, unit7, unit8, unit9, unit10, unit11, unit12];

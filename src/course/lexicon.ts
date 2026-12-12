@@ -222,6 +222,20 @@ export const LEXICON: Word[] = [
   { id: 'so', pt: 'só', en: 'only, just', part: 'little' },
   { id: 'depois', pt: 'depois', en: 'then, afterwards', part: 'little' },
   { id: 'cinquenta', pt: 'cinquenta', en: 'fifty', part: 'little' },
+
+  // Theme words: travel, work, family
+  { id: 'viajar', pt: 'viajar', en: 'to travel', part: 'verb', packs: ['travel'] },
+  { id: 'hotel', pt: 'hotel', en: 'hotel', part: 'noun', gender: 'm', plural: 'hotéis', packs: ['travel'] },
+  { id: 'cidade', pt: 'cidade', en: 'city, town', part: 'noun', gender: 'f', packs: ['travel'] },
+  { id: 'aeroporto', pt: 'aeroporto', en: 'airport', part: 'noun', gender: 'm', packs: ['travel'] },
+  { id: 'estacao', pt: 'estação', en: 'station', part: 'noun', gender: 'f', plural: 'estações', packs: ['travel'] },
+  { id: 'bonito', pt: 'bonito', en: 'beautiful, pretty', part: 'adjective', feminine: 'bonita' },
+  { id: 'reuniao', pt: 'reunião', en: 'meeting', part: 'noun', gender: 'f', plural: 'reuniões', packs: ['work'] },
+  { id: 'escritorio', pt: 'escritório', en: 'office', part: 'noun', gender: 'm', packs: ['work'] },
+  { id: 'email', pt: 'email', en: 'email', part: 'noun', gender: 'm', packs: ['work'] },
+  { id: 'colega', pt: 'colega', en: 'colleague', part: 'noun', gender: 'm', packs: ['work'], note: 'The same word for men and women: o colega, a colega.' },
+  { id: 'longo', pt: 'longo', en: 'long', part: 'adjective', feminine: 'longa' },
+  { id: 'ocupado', pt: 'ocupado', en: 'busy', part: 'adjective', feminine: 'ocupada' },
 ];
 
 export const wordById: Record<string, Word> = Object.fromEntries(LEXICON.map((w) => [w.id, w]));
