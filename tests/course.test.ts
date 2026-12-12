@@ -56,3 +56,17 @@ test('no semicolons in learner-facing English', () => {
   for (const s of SENTENCES) assert.ok(!s.en.includes(';'), s.id);
   for (const stop of ALL_STOPS) for (const p of stop.points) assert.ok(!p.includes(';'), `${stop.id}: ${p}`);
 });
+
+test('every word can be found in its sentence, in order, so audio can light it up', async () => {
+  const { tokenOffsets, tokenAtChar, tokenAtTime } = await import('../src/course/offsets.ts');
+  for (const s of SENTENCES) {
+    const spans = tokenOffsets(s);
+    spans.forEach((sp, i) => {
+      assert.equal(s.pt.slice(sp.start, sp.end).toLowerCase(), tokenText(s.tokens[i]).toLowerCase(), `${s.id} token ${i}`);
+      if (i > 0) assert.ok(sp.start >= spans[i - 1].end, `${s.id} token ${i} overlaps`);
+    });
+    assert.equal(tokenAtChar(spans, spans[spans.length - 1].start), spans.length - 1);
+  }
+  assert.equal(tokenAtTime([0, 400, 900], 450), 1);
+  assert.equal(tokenAtTime([0, 400, 900], 10), 0);
+});

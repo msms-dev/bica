@@ -64,4 +64,13 @@ writeFileSync(
   'src/content/clips.ts',
   `// Generated audio clips on R2, by word or sentence id → path in the bica-audio bucket.\n// Written by scripts/upload-audio.mjs. Do not edit by hand.\nexport const CLIPS: Record<string, string> = {\n${lines.join('\n')}\n};\n`,
 );
-console.log(`src/content/clips.ts lists ${lines.length} clips. Commit it and push, then the app plays them.`);
+const timingLines = Object.entries(manifest)
+  .filter(([, m]) => m.uploaded && m.timings)
+  .sort(([a], [b]) => a.localeCompare(b))
+  .map(([id, m]) => `  '${id}': [${m.timings.join(', ')}],`);
+writeFileSync(
+  'src/content/timings.ts',
+  `// When each word starts in each sentence clip, in milliseconds, by sentence id.\n// Written by scripts/upload-audio.mjs from the timings ElevenLabs returns. Do not edit by hand.\nexport const TIMINGS: Record<string, number[]> = {\n${timingLines.join('\n')}\n};\n`,
+);
+console.log(`src/content/clips.ts lists ${lines.length} clips, timings.ts has ${timingLines.length} sentences.`);
+console.log('Commit both and push: git add src/content && git commit -m "Voice clips" && git push');

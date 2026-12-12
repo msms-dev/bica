@@ -8,7 +8,7 @@
 // audio/manifest.json. A clip is only made again if its text, voice, model or speed changed.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { UNITS, sentenceById, wordById } from '../src/course/index.ts';
+import { UNITS, sentenceById, wordById, tokenText } from '../src/course/index.ts';
 
 const config = JSON.parse(readFileSync(new URL('./voice.config.json', import.meta.url), 'utf8'));
 const args = process.argv.slice(2);
@@ -45,6 +45,39 @@ if (dry || !todo.length) process.exit(0);
 const key = process.env.ELEVENLABS_API_KEY;
 if (!key) throw new Error('Set ELEVENLABS_API_KEY first: ELEVENLABS_API_KEY=$(cat ~/.secrets/elevenlabs_key) node scripts/make-audio.mjs …');
 
+/** When each token starts, in ms, from ElevenLabs' character timings. */
+function wordStarts(sentenceId, alignment) {
+  const chars = alignment.characters.join('').toLowerCase();
+  const times = alignment.character_start_times_seconds;
+  let from = 0;
+  return sentenceById[sentenceId].tokens.map((t) => {
+    const form = tokenText(t).toLowerCase();
+    let at = chars.indexOf(form, from);
+    if (at < 0) at = from;
+    from = at + form.length;
+    return Math.round((times[Math.min(at, times.length - 1)] ?? 0) * 1000);
+  });
+}
+
+let timestamps = true;
+/** A sentence with word timings, or null if this voice/model can't return them. */
+async function speakTimed(text) {
+  if (!timestamps) return null;
+  const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${config.voiceId}/with-timestamps?output_format=mp3_44100_64`, {
+    method: 'POST',
+    headers: { 'xi-api-key': key, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text, model_id: config.modelId, voice_settings: config.settings }),
+  });
+  if (!res.ok) {
+    if (res.status === 429 || res.status >= 500) return null;
+    timestamps = false;
+    console.log(`Word timings not available (${res.status}). The app will estimate them instead.`);
+    return null;
+  }
+  const json = await res.json();
+  return { audio: Buffer.from(json.audio_base64, 'base64'), alignment: json.alignment ?? json.normalized_alignment };
+}
+
 async function speak(text) {
   for (let attempt = 1; ; attempt++) {
     const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${config.voiceId}?output_format=mp3_44100_64`, {
@@ -70,8 +103,15 @@ async function worker() {
   for (let job = queue.shift(); job; job = queue.shift()) {
     const hash = hashOf(job.text);
     const file = `audio/${job.kind}/${job.id}-${hash}.mp3`;
-    writeFileSync(file, await speak(job.text));
-    manifest[job.id] = { kind: job.kind, text: job.text, hash, file, uploaded: false };
+    let timings = null;
+    const timed = job.kind === 's' ? await speakTimed(job.text) : null;
+    if (timed?.alignment) {
+      writeFileSync(file, timed.audio);
+      timings = wordStarts(job.id, timed.alignment);
+    } else {
+      writeFileSync(file, await speak(job.text));
+    }
+    manifest[job.id] = { kind: job.kind, text: job.text, hash, file, uploaded: false, timings };
     writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
     done += 1;
     console.log(`${String(done).padStart(3)}/${todo.length}  ${job.text}`);

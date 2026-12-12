@@ -2,6 +2,7 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { speak } from '../audio/speak.ts';
+import { useSpokenWord } from '../audio/spoken.ts';
 import { useStore } from '../engine/store.tsx';
 import { tokenText, wordById, type Sentence } from '../course/index.ts';
 import type { Part } from '../course/types.ts';
@@ -53,12 +54,14 @@ export function SentenceView({
   size?: number;
   onPressWord?: (index: number) => void;
 }) {
+  const spoken = useSpokenWord(sentence.id);
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, rowGap: 10 }}>
       {sentence.tokens.map((t, i) => {
         const c = partColor[partOf(t.w)];
-        const dim = highlight !== undefined && highlight !== i;
-        const on = highlight === i;
+        const saying = spoken === i;
+        const dim = highlight !== undefined && highlight !== i && !saying;
+        const on = highlight === i || saying;
         return (
           <Pressable
             key={i}
@@ -75,6 +78,7 @@ export function SentenceView({
                 paddingVertical: 5,
                 borderWidth: on ? 3 : 0,
                 borderColor: colors.tram,
+                transform: [{ scale: saying ? 1.08 : 1 }],
               }}
             >
               <Text style={{ fontFamily: fonts.serif, fontSize: size, color: dim ? '#8A8F9C' : c.ink }}>
