@@ -7,10 +7,10 @@
     "similarity_boost": 0.8,
     "style": 0,
     "use_speaker_boost": true,
-    "speed": 0.85
+    "speed": 0.7
   },
   "appSlowRate": 0.75,
-  "notes": "Chosen 12 Dec 2026: this voice on eleven_v3 stays European. On eleven_multilingual_v2 it drifted to a Brazilian accent. speed 0.85 is the normal speed in the app; the app's slow button plays clips at appSlowRate on top of that.",
+  "notes": "Chosen 12 Dec 2026: this voice on eleven_v3 stays European (on eleven_multilingual_v2 it drifted to a Brazilian accent). speed 0.7 is the slowest ElevenLabs allows and is the normal speed in the app. The app's slow button plays clips at appSlowRate (0.75x) on top, about 0.53 of natural speed.",
   "rejectedVoices": [
     {
       "name": "Rodrigo",
