@@ -1,13 +1,14 @@
 // Makes 10 test clips with Rodrigo so the tutor can confirm the accent and the speed
 // before any batch audio is generated.
-// Usage: ELEVENLABS_API_KEY=$(cat ~/.secrets/elevenlabs_key) node scripts/voice-test.mjs [speed] [voiceId]
-// Writes audio-test/<voiceId>/01.mp3 … 10.mp3 (gitignored). Speed (0.7–1.2) and voice id override the config.
+// Usage: ELEVENLABS_API_KEY=$(cat ~/.secrets/elevenlabs_key) node scripts/voice-test.mjs [speed] [voiceId] [modelId]
+// Writes audio-test/<voiceId>/01.mp3 … 10.mp3 (gitignored). Speed (0.7–1.2), voice id and model id (e.g. eleven_v3) override the config.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 
 const config = JSON.parse(readFileSync(new URL('./voice.config.json', import.meta.url), 'utf8'));
 const speed = process.argv[2] ? Number(process.argv[2]) : config.settings.speed;
 const voiceId = process.argv[3] ?? config.voiceId;
-const dir = `audio-test/${voiceId}`;
+const modelId = process.argv[4] ?? config.modelId;
+const dir = `audio-test/${voiceId}-${modelId}`;
 
 const key = process.env.ELEVENLABS_API_KEY;
 if (!key) throw new Error('Set ELEVENLABS_API_KEY first, for example: ELEVENLABS_API_KEY=$(cat ~/.secrets/elevenlabs_key)');
@@ -32,7 +33,7 @@ for (const [i, text] of SENTENCES.entries()) {
     headers: { 'xi-api-key': key, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       text,
-      model_id: config.modelId,
+      model_id: modelId,
       voice_settings: { ...config.settings, speed },
     }),
   });
@@ -41,4 +42,4 @@ for (const [i, text] of SENTENCES.entries()) {
   writeFileSync(file, Buffer.from(await res.arrayBuffer()));
   console.log(`${file}  ${text}`);
 }
-console.log(`Done: voice ${voiceId} at speed ${speed}. Open the folder with: open ${dir}`);
+console.log(`Done: voice ${voiceId}, model ${modelId}, speed ${speed}. Open the folder with: open ${dir}`);
