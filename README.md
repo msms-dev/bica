@@ -34,23 +34,25 @@ npx eas-cli@latest update:configure    # adds the update URL to app.json
 git commit -am "Link Bica to Expo" && git push
 ```
 
-### 4. Development build (needed for Say it)
+### 4. Run it on your iPhone with Expo Go (now)
 
-Say it uses speech recognition, which Expo Go does not include, so Bica runs in its own development build.
+Install **Expo Go** on the iPhone from the App Store and sign in with the same Expo account. With the Mac and iPhone on the same Wi-Fi:
+
+```bash
+npm run go
+```
+
+Point the iPhone Camera at the QR code and tap the banner. Bica opens in Expo Go. Everything works except Say it, which shows "Coming soon", because Expo Go doesn't include speech recognition.
+
+### 4b. Bica's own build (once you have an Apple Developer account)
 
 ```bash
 npx eas-cli@latest build --profile development --platform ios
 ```
 
-It asks you to sign in to your Apple Developer account and register your iPhone (scan the QR code it shows). The build runs in the cloud for about 15–20 minutes, then gives a link: open it on the iPhone to install Bica. If iOS asks, turn on Settings → Privacy & Security → Developer Mode.
+It asks you to sign in to your Apple Developer account and register your iPhone (scan the QR code it shows). The build runs in the cloud for about 15–20 minutes, then gives a link: open it on the iPhone to install Bica. If iOS asks, turn on Settings → Privacy & Security → Developer Mode. From then on, run `npx expo start` (not `npm run go`) and open Bica instead of Expo Go.
 
-Then, with the Mac and iPhone on the same Wi-Fi:
-
-```bash
-npx expo start
-```
-
-Open Bica on the phone and it connects to the Mac.
+Say it switches on by itself in this build: `src/engine/features.ts` checks whether the speech module is present. Nothing needs changing in the code.
 
 ### 5. Audio hosting (before the first audio batch)
 
