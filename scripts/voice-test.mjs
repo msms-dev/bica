@@ -8,7 +8,7 @@ const config = JSON.parse(readFileSync(new URL('./voice.config.json', import.met
 const speed = process.argv[2] ? Number(process.argv[2]) : config.settings.speed;
 const voiceId = process.argv[3] ?? config.voiceId;
 const modelId = process.argv[4] ?? config.modelId;
-const dir = `audio-test/${voiceId}-${modelId}`;
+const dir = `audio-test/${voiceId}-${modelId}-${speed}`;
 
 const key = process.env.ELEVENLABS_API_KEY;
 if (!key) throw new Error('Set ELEVENLABS_API_KEY first, for example: ELEVENLABS_API_KEY=$(cat ~/.secrets/elevenlabs_key)');
