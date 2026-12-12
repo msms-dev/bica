@@ -1,0 +1,58 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { ALL_STOPS, LEXICON, SENTENCES, UNITS, sentenceById, tokenText, wordById } from '../src/course/index.ts';
+
+const strip = (s: string) => s.replace(/[.,!?;:¿¡]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+
+test('lexicon ids are unique and nouns with a gender say so', () => {
+  const ids = LEXICON.map((w) => w.id);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const w of LEXICON) if (w.gender) assert.ok(w.part === 'noun', `${w.id} has a gender but is not a noun`);
+});
+
+test('sentence ids are unique', () => {
+  const ids = SENTENCES.map((s) => s.id);
+  assert.equal(new Set(ids).size, ids.length);
+});
+
+test('every token points at a real word', () => {
+  for (const s of SENTENCES) for (const t of s.tokens) assert.ok(wordById[t.w], `${s.id}: unknown word ${t.w}`);
+});
+
+test('every sentence is exactly its tokens joined up', () => {
+  for (const s of SENTENCES) {
+    let built = '';
+    s.tokens.forEach((t, i) => {
+      built += (i === 0 ? '' : t.hyphen ? '-' : ' ') + tokenText(t);
+    });
+    assert.equal(strip(built), strip(s.pt), `${s.id}`);
+  }
+});
+
+test('every stop points at real sentences and words', () => {
+  for (const stop of ALL_STOPS) {
+    assert.ok(sentenceById[stop.anchor], `${stop.id}: anchor ${stop.anchor}`);
+    for (const id of [...stop.swaps, ...stop.build]) assert.ok(sentenceById[id], `${stop.id}: sentence ${id}`);
+    for (const w of stop.focus) assert.ok(wordById[w], `${stop.id}: focus ${w}`);
+    assert.ok(stop.build.length > 0, `${stop.id} has nothing to build`);
+    assert.ok(stop.points.length > 0, `${stop.id} has no teaching points`);
+  }
+});
+
+test("a stop's focus words all appear in its anchor sentence", () => {
+  for (const stop of ALL_STOPS) {
+    const inAnchor = new Set(sentenceById[stop.anchor].tokens.map((t) => t.w));
+    for (const w of stop.focus) assert.ok(inAnchor.has(w), `${stop.id}: ${w} is not in ${stop.anchor}`);
+  }
+});
+
+test('stop ids are unique and units run 0 to 12 in order', () => {
+  const ids = ALL_STOPS.map((s) => s.id);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.deepEqual(UNITS.map((u) => u.id), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+});
+
+test('no semicolons in learner-facing English', () => {
+  for (const s of SENTENCES) assert.ok(!s.en.includes(';'), s.id);
+  for (const stop of ALL_STOPS) for (const p of stop.points) assert.ok(!p.includes(';'), `${stop.id}: ${p}`);
+});

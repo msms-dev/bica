@@ -1,0 +1,45 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { completeStop, dueCount, gymQueue, initialState, migrate, nextStop, rateItem, streakDays, xpToday, XP } from '../src/engine/learner.ts';
+import { msPerDay } from '../src/engine/srs.ts';
+
+const T0 = Date.UTC(2026, 11, 12, 12);
+
+test('finishing a stop marks it done, adds XP once and fills the Gym', () => {
+  let s = completeStop(initialState, '0.1', ['sopa', 'frio'], ['s0-anchor'], T0);
+  assert.ok(s.stops['0.1']);
+  assert.equal(xpToday(s, T0), XP.stop);
+  assert.equal(Object.keys(s.words).length, 2);
+  s = completeStop(s, '0.1', ['sopa', 'frio'], ['s0-anchor'], T0 + 1000);
+  assert.equal(xpToday(s, T0), XP.stop, 'repeating a stop gives no extra XP');
+});
+
+test('new words are due in a few days, and a wrong answer brings them back sooner', () => {
+  let s = completeStop(initialState, '0.1', ['sopa'], [], T0);
+  assert.equal(dueCount(s, T0), 0);
+  assert.equal(dueCount(s, T0 + 4 * msPerDay), 1);
+  s = rateItem(s, 'word', 'sopa', 'again', T0 + 4 * msPerDay);
+  assert.equal(dueCount(s, T0 + 4 * msPerDay + 11 * 60 * 1000), 1);
+});
+
+test('the Gym queue puts due items first and caps the length', () => {
+  let s = completeStop(initialState, '0.1', ['a', 'b', 'c'], ['x'], T0);
+  s = completeStop(s, '0.2', ['d'], [], T0 + 5 * msPerDay);
+  const q = gymQueue(s, T0 + 5 * msPerDay, 3);
+  assert.equal(q.length, 3);
+  assert.notEqual(q[0].id, 'd');
+});
+
+test('next stop is the first unfinished one, and the streak counts active days', () => {
+  const stops = [{ id: '0.1' }, { id: '0.2' }];
+  let s = completeStop(initialState, '0.1', [], [], T0);
+  assert.equal(nextStop(s, stops)?.id, '0.2');
+  s = completeStop(s, '0.2', [], [], T0 + msPerDay);
+  assert.equal(streakDays(s, T0 + msPerDay), 2);
+});
+
+test('old saved state picks up new settings', () => {
+  const s = migrate({ stops: { '0.1': T0 }, settings: { pack: 'travel' } });
+  assert.equal(s.settings.pack, 'travel');
+  assert.equal(s.settings.slowRate, 0.75);
+});

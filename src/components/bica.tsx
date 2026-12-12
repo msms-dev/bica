@@ -1,0 +1,362 @@
+// Bica's learning components: coloured sentences, word cards, audio buttons, tile building and quick questions.
+import React, { useMemo, useState } from 'react';
+import { Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { speak } from '../audio/speak.ts';
+import { useStore } from '../engine/store.tsx';
+import { tokenText, wordById, type Sentence } from '../course/index.ts';
+import type { Part } from '../course/types.ts';
+import { colors, fonts, partColor, radius } from '../theme/tokens.ts';
+import { SpeakerIcon } from './icons.tsx';
+import { Button, Muted } from './ui.tsx';
+
+const partOf = (wordId: string): Part => wordById[wordId]?.part ?? 'little';
+
+/** The Portuguese of a sentence written out from its tokens (with hyphens), without punctuation. */
+export const tokensOf = (s: Sentence) => s.tokens.map((t) => tokenText(t));
+
+/** A word's part of speech as a small coloured tag. */
+export function PartTag({ part, style }: { part: Part | 'sentence' | 'sounds'; style?: StyleProp<ViewStyle> }) {
+  if (part === 'sentence' || part === 'sounds') {
+    return (
+      <View style={[{ flexDirection: 'row', gap: 2, alignItems: 'center' }, style]}>
+        {(['little', 'noun', 'verb', 'adjective'] as Part[]).map((p) => (
+          <View key={p} style={{ width: 6, height: 14, borderRadius: 2, backgroundColor: partColor[p].bar }} />
+        ))}
+        <Text style={{ fontFamily: fonts.sansMedium, fontSize: 11, color: colors.muted, marginLeft: 4 }}>
+          {part === 'sounds' ? 'sounds' : 'whole sentence'}
+        </Text>
+      </View>
+    );
+  }
+  const c = partColor[part];
+  return (
+    <View style={[{ backgroundColor: c.fill, borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2, alignSelf: 'flex-start' }, style]}>
+      <Text style={{ fontFamily: fonts.sansSemi, fontSize: 11, color: c.ink }}>{c.label}</Text>
+    </View>
+  );
+}
+
+/**
+ * A sentence as coloured bricks. `highlight` is a token index: that word stays coloured and
+ * outlined, the others go grey. `gloss` shows the English under each word.
+ */
+export function SentenceView({
+  sentence,
+  highlight,
+  gloss = true,
+  size = 22,
+  onPressWord,
+}: {
+  sentence: Sentence;
+  highlight?: number;
+  gloss?: boolean;
+  size?: number;
+  onPressWord?: (index: number) => void;
+}) {
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, rowGap: 10 }}>
+      {sentence.tokens.map((t, i) => {
+        const c = partColor[partOf(t.w)];
+        const dim = highlight !== undefined && highlight !== i;
+        const on = highlight === i;
+        return (
+          <Pressable
+            key={i}
+            disabled={!onPressWord}
+            onPress={() => onPressWord?.(i)}
+            accessibilityRole={onPressWord ? 'button' : undefined}
+            style={{ alignItems: 'center', gap: 4 }}
+          >
+            <View
+              style={{
+                backgroundColor: dim ? colors.surfaceInset : c.fill,
+                borderRadius: 8,
+                paddingHorizontal: 9,
+                paddingVertical: 5,
+                borderWidth: on ? 3 : 0,
+                borderColor: colors.tram,
+              }}
+            >
+              <Text style={{ fontFamily: fonts.serif, fontSize: size, color: dim ? '#8A8F9C' : c.ink }}>
+                {t.hyphen ? '-' : ''}
+                {tokenText(t)}
+              </Text>
+            </View>
+            {gloss ? (
+              <Text style={{ fontFamily: fonts.sansMedium, fontSize: 11, color: dim ? '#8A8F9C' : c.ink }}>{t.gloss}</Text>
+            ) : null}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Hear it and Slow buttons for a piece of Portuguese. */
+export function PlayButtons({ text, clipId, compact }: { text: string; clipId?: string; compact?: boolean }) {
+  const { state } = useStore();
+  return (
+    <View style={{ flexDirection: 'row', gap: 10 }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Hear ${text}`}
+        onPress={() => speak(text, clipId)}
+        style={({ pressed }) => ({
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 8,
+          height: compact ? 40 : 48,
+          paddingHorizontal: compact ? 14 : 18,
+          borderRadius: 24,
+          backgroundColor: colors.accent,
+          opacity: pressed ? 0.85 : 1,
+        })}
+      >
+        <SpeakerIcon color={colors.onAccent} />
+        <Text style={{ fontFamily: fonts.sansSemi, fontSize: 15, color: colors.onAccent }}>Hear it</Text>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Hear ${text} slowly`}
+        onPress={() => speak(text, clipId, state.settings.slowRate)}
+        style={({ pressed }) => ({
+          height: compact ? 40 : 48,
+          paddingHorizontal: 16,
+          borderRadius: 24,
+          borderWidth: 1,
+          borderColor: colors.border,
+          backgroundColor: colors.bg,
+          justifyContent: 'center',
+          opacity: pressed ? 0.85 : 1,
+        })}
+      >
+        <Text style={{ fontFamily: fonts.sansSemi, fontSize: 15, color: colors.accent }}>Slow</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+/** A small round speaker button. */
+export function SpeakButton({ text, clipId }: { text: string; clipId?: string }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Hear ${text}`}
+      onPress={() => speak(text, clipId)}
+      style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' }}
+    >
+      <SpeakerIcon color={colors.accent} />
+    </Pressable>
+  );
+}
+
+/** The big card for one word: its kind, gender, meaning and sound. */
+export function WordCard({ wordId, form }: { wordId: string; form?: string }) {
+  const w = wordById[wordId];
+  if (!w) return null;
+  const c = partColor[w.part];
+  const article = w.gender === 'f' ? 'a' : w.gender === 'm' ? 'o' : null;
+  const head = article ? `${article} ${w.pt}` : w.pt;
+  return (
+    <View style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: 18, alignItems: 'center', gap: 8 }}>
+      <View style={{ flexDirection: 'row', gap: 6 }}>
+        <View style={{ backgroundColor: c.fill, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 }}>
+          <Text style={{ fontFamily: fonts.sansSemi, fontSize: 12, color: c.ink }}>
+            {c.label}
+            {w.gender ? ` · ${w.gender === 'f' ? 'feminine (a)' : 'masculine (o)'}` : ''}
+          </Text>
+        </View>
+      </View>
+      <Text style={{ fontFamily: fonts.serif, fontSize: 40, color: colors.ink, textAlign: 'center' }}>{head}</Text>
+      {form && form.toLowerCase() !== w.pt.toLowerCase() ? (
+        <Muted>
+          In this sentence: <Text style={{ fontFamily: fonts.sansSemi, color: colors.ink }}>{form}</Text>
+        </Muted>
+      ) : null}
+      <Text style={{ fontFamily: fonts.sans, fontSize: 16, color: colors.inkSoft, textAlign: 'center' }}>{w.en}</Text>
+      {w.feminine || w.plural ? (
+        <Muted style={{ textAlign: 'center' }}>
+          {[w.feminine ? `feminine: ${w.feminine}` : '', w.plural ? `plural: ${w.plural}` : ''].filter(Boolean).join(' · ')}
+        </Muted>
+      ) : null}
+      <PlayButtons text={head} clipId={w.id} compact />
+      {w.note ? (
+        <View style={{ backgroundColor: colors.accentTint, borderRadius: radius.sm, padding: 12, alignSelf: 'stretch' }}>
+          <Text style={{ fontFamily: fonts.sans, fontSize: 14, lineHeight: 20, color: colors.ink }}>{w.note}</Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+function shuffle<T>(xs: T[], seed: number): T[] {
+  const a = [...xs];
+  let s = seed || 1;
+  for (let i = a.length - 1; i > 0; i--) {
+    s = (s * 9301 + 49297) % 233280;
+    const j = Math.floor((s / 233280) * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+const seedOf = (s: string) => [...s].reduce((a, ch) => a + ch.charCodeAt(0), 0);
+
+/**
+ * Build a sentence from shuffled tiles. `mode` "english" shows the English to translate,
+ * "listen" only plays the Portuguese.
+ */
+export function TileBuilder({
+  sentence,
+  mode = 'english',
+  onDone,
+}: {
+  sentence: Sentence;
+  mode?: 'english' | 'listen';
+  onDone: (correct: boolean) => void;
+}) {
+  const target = tokensOf(sentence);
+  const tiles = useMemo(() => {
+    const t = target.map((text, i) => ({ text, i }));
+    const sh = shuffle(t, seedOf(sentence.id));
+    // Never start already in order.
+    return sh.every((x, k) => x.i === k) && sh.length > 1 ? [...sh.slice(1), sh[0]] : sh;
+  }, [sentence.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [picked, setPicked] = useState<number[]>([]);
+  const [checked, setChecked] = useState<null | boolean>(null);
+
+  const answer = picked.map((k) => tiles[k].text);
+  const check = () => {
+    const ok = answer.join(' ').toLowerCase() === target.join(' ').toLowerCase();
+    setChecked(ok);
+    if (ok) speak(sentence.pt, sentence.id);
+  };
+
+  return (
+    <View style={{ gap: 14 }}>
+      {mode === 'english' ? (
+        <View style={{ gap: 4 }}>
+          <Muted>Build in Portuguese</Muted>
+          <Text style={{ fontFamily: fonts.sansSemi, fontSize: 22, color: colors.ink }}>{sentence.en}</Text>
+        </View>
+      ) : (
+        <View style={{ gap: 8 }}>
+          <Muted>Tap what you hear</Muted>
+          <PlayButtons text={sentence.pt} clipId={sentence.id} />
+        </View>
+      )}
+      <View style={{ minHeight: 56, borderBottomWidth: 2, borderBottomColor: colors.border, flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingBottom: 8 }}>
+        {picked.map((k, n) => (
+          <Pressable key={n} onPress={() => checked === null && setPicked(picked.filter((_, m) => m !== n))} style={tileStyle(false)}>
+            <Text style={tileText}>{tiles[k].text}</Text>
+          </Pressable>
+        ))}
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
+        {tiles.map((t, k) => {
+          const used = picked.includes(k);
+          return (
+            <Pressable
+              key={k}
+              disabled={used || checked !== null}
+              onPress={() => setPicked([...picked, k])}
+              accessibilityRole="button"
+              accessibilityLabel={used ? `${t.text}, used` : t.text}
+              style={tileStyle(used)}
+            >
+              <Text style={[tileText, used && { color: colors.surfaceInset }]}>{t.text}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      {checked === null ? (
+        <Button label="Check" disabled={picked.length !== tiles.length} onPress={check} />
+      ) : (
+        <View style={{ gap: 10 }}>
+          <View style={{ backgroundColor: checked ? colors.goodTint : colors.badTint, borderRadius: radius.md, padding: 14, gap: 4 }}>
+            <Text style={{ fontFamily: fonts.sansSemi, fontSize: 16, color: checked ? colors.good : colors.bad }}>
+              {checked ? 'Muito bem!' : 'Not quite.'}
+            </Text>
+            <Text style={{ fontFamily: fonts.serif, fontSize: 18, color: colors.ink }}>{sentence.pt}</Text>
+            <Muted>{sentence.en}</Muted>
+          </View>
+          <Button label="Continue" onPress={() => onDone(checked)} />
+        </View>
+      )}
+    </View>
+  );
+}
+
+const tileStyle = (used: boolean): ViewStyle => ({
+  backgroundColor: used ? colors.surfaceInset : colors.surface,
+  borderWidth: 1,
+  borderColor: used ? colors.surfaceInset : colors.border,
+  borderBottomWidth: used ? 1 : 4,
+  borderRadius: 10,
+  paddingHorizontal: 14,
+  paddingVertical: 8,
+});
+const tileText = { fontFamily: fonts.serif, fontSize: 19, color: colors.ink } as const;
+
+/** A multiple-choice question. Calls onDone once an option is picked and Continue is pressed. */
+export function Choice({
+  prompt,
+  sub,
+  options,
+  answer,
+  speakText,
+  onDone,
+}: {
+  prompt: string;
+  sub?: string;
+  options: string[];
+  answer: string;
+  speakText?: string;
+  onDone: (correct: boolean) => void;
+}) {
+  const [chosen, setChosen] = useState<string | null>(null);
+  return (
+    <View style={{ gap: 12 }}>
+      {sub ? <Muted>{sub}</Muted> : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <Text style={{ fontFamily: fonts.serif, fontSize: 30, color: colors.ink, flexShrink: 1 }}>{prompt}</Text>
+        {speakText ? <SpeakButton text={speakText} /> : null}
+      </View>
+      {options.map((o) => {
+        const isAnswer = o === answer;
+        const isChosen = o === chosen;
+        const bg = chosen === null ? colors.surface : isAnswer ? colors.goodTint : isChosen ? colors.badTint : colors.surface;
+        const border = chosen === null ? colors.border : isAnswer ? colors.good : isChosen ? colors.bad : colors.border;
+        return (
+          <Pressable
+            key={o}
+            disabled={chosen !== null}
+            onPress={() => setChosen(o)}
+            accessibilityRole="button"
+            style={{ minHeight: 52, borderRadius: radius.md, borderWidth: 1.5, borderColor: border, backgroundColor: bg, paddingHorizontal: 16, justifyContent: 'center' }}
+          >
+            <Text style={{ fontFamily: fonts.sansMedium, fontSize: 16, color: colors.ink }}>{o}</Text>
+          </Pressable>
+        );
+      })}
+      {chosen !== null ? <Button label="Continue" onPress={() => onDone(chosen === answer)} /> : null}
+    </View>
+  );
+}
+
+/** Up to three wrong answers for "what does this word mean?", preferring words of the same kind. */
+export function meaningOptions(wordId: string, pool: string[]): string[] {
+  const w = wordById[wordId];
+  const others = pool
+    .map((id) => wordById[id])
+    .filter((o) => o && o.id !== w.id && o.en !== w.en && !o.en.startsWith('('))
+    .sort((a, b) => Number(b.part === w.part) - Number(a.part === w.part));
+  const picks = shuffle(others.slice(0, 6), seedOf(wordId)).slice(0, 3).map((o) => o.en);
+  return shuffle([w.en, ...picks], seedOf(wordId) + 7);
+}
+
+/** Words that can be quizzed: not names. */
+export const quizzable = (wordId: string) => {
+  const w = wordById[wordId];
+  return !!w && !w.en.startsWith('(') && !/^[A-Z]/.test(w.pt);
+};

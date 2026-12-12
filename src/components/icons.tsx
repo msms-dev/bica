@@ -62,3 +62,27 @@ export const ChevronIcon = ({ color, size = 18 }: P) => (
     <Path d="M9 6l6 6-6 6" />
   </Svg>
 );
+
+export const LineIcon = ({ color, size = 22 }: P) => (
+  <Svg {...base(size, color)}>
+    <Path d="M12 3v18" />
+    <Circle cx={12} cy={6} r={2.5} />
+    <Circle cx={12} cy={12} r={2.5} />
+    <Circle cx={12} cy={18} r={2.5} />
+  </Svg>
+);
+
+export const MapIcon = ({ color, size = 22 }: P) => (
+  <Svg {...base(size, color)}>
+    <Path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z" />
+    <Path d="M9 4v14M15 6v14" />
+  </Svg>
+);
+
+export const SpeakerIcon = ({ color, size = 18 }: P) => (
+  <Svg {...base(size, color)}>
+    <Path d="M11 5 6 9H3v6h3l5 4V5z" />
+    <Path d="M15.5 8.5a5 5 0 0 1 0 7" />
+    <Path d="M18.5 5.5a9 9 0 0 1 0 13" />
+  </Svg>
+);

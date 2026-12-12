@@ -9,11 +9,11 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { IBMPlexSans_400Regular } from '@expo-google-fonts/ibm-plex-sans/400Regular';
 import { IBMPlexSans_500Medium } from '@expo-google-fonts/ibm-plex-sans/500Medium';
 import { IBMPlexSans_600SemiBold } from '@expo-google-fonts/ibm-plex-sans/600SemiBold';
+import { IBMPlexSerif_500Medium } from '@expo-google-fonts/ibm-plex-serif/500Medium';
 import { JetBrainsMono_500Medium } from '@expo-google-fonts/jetbrains-mono/500Medium';
 import { JetBrainsMono_700Bold } from '@expo-google-fonts/jetbrains-mono/700Bold';
-import { ProgressProvider } from '../engine/progress.tsx';
+import { StoreProvider } from '../engine/store.tsx';
 import { KeyboardDoneBar } from '../components/ui.tsx';
-import { LaunchMonty } from '../components/LaunchMonty.tsx';
 import { colors } from '../theme/tokens.ts';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -23,6 +23,7 @@ export default function RootLayout() {
     IBMPlexSans_400Regular,
     IBMPlexSans_500Medium,
     IBMPlexSans_600SemiBold,
+    IBMPlexSerif_500Medium,
     JetBrainsMono_500Medium,
     JetBrainsMono_700Bold,
   });
@@ -35,25 +36,18 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-    <SafeAreaProvider>
-      <ProgressProvider>
-        <StatusBar style="dark" />
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="welcome" options={{ gestureEnabled: false, animation: 'fade' }} />
-          <Stack.Screen name="concept/[id]/index" />
-          <Stack.Screen name="concept/[id]/see" />
-          <Stack.Screen name="concept/[id]/try" />
-          <Stack.Screen name="concept/[id]/play" />
-          <Stack.Screen name="concept/[id]/prove" />
-          <Stack.Screen name="concept/[id]/lock" />
-          <Stack.Screen name="case/[id]" />
-          <Stack.Screen name="layer/[id]" />
-        </Stack>
-        <KeyboardDoneBar />
-        <LaunchMonty />
-      </ProgressProvider>
-    </SafeAreaProvider>
+      <SafeAreaProvider>
+        <StoreProvider>
+          <StatusBar style="dark" />
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="stop/[id]" options={{ gestureEnabled: false }} />
+            <Stack.Screen name="unit/[id]" />
+            <Stack.Screen name="gym/session" options={{ gestureEnabled: false }} />
+          </Stack>
+          <KeyboardDoneBar />
+        </StoreProvider>
+      </SafeAreaProvider>
     </GestureHandlerRootView>
   );
 }

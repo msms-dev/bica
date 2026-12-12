@@ -2,7 +2,7 @@
 
 A European Portuguese course for iPhone and Android, built with Expo. Every lesson starts from a whole sentence, then zooms into each word. Design and plans live in the Apps project: *European Portuguese app: architecture blueprint* and *European Portuguese app: syllabus for review*.
 
-Status: the app shell is a copy of Monty renamed to Bica. Monty's lessons are still inside it until the Bica screens and content replace them.
+Status: Bica's own screens (Line, Map, Gym, Me, sentence-first lessons) and Units 0–4. Units 5–12 show as coming soon. Audio uses the phone's European Portuguese voice until the Bica voice clips are generated.
 
 ## Setup on your Mac (first time)
 
@@ -47,6 +47,7 @@ Point the iPhone Camera at the QR code and tap the banner. Bica opens in Expo Go
 ### 4b. Bica's own build (once you have an Apple Developer account)
 
 ```bash
+npx expo install expo-dev-client
 npx eas-cli@latest build --profile development --platform ios
 ```
 

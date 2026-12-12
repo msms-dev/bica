@@ -1,0 +1,95 @@
+// The learner's progress, as pure functions. No React, no storage, so it is easy to test.
+import { dayKey, review, strength, streak, type Memory, type Rating } from './srs.ts';
+import type { PackId } from '../course/types.ts';
+
+export type Settings = {
+  pack: PackId | 'none';
+  dailyGoal: number;
+  /** Playback rate of the slow button. Clips are already recorded slowly (ElevenLabs speed 0.7). */
+  slowRate: number;
+  reminder: string;
+};
+
+export type LearnerState = {
+  v: 1;
+  /** Stop id → when it was finished. */
+  stops: Record<string, number>;
+  /** Word id → memory. */
+  words: Record<string, Memory>;
+  /** Sentence id → memory. */
+  sentences: Record<string, Memory>;
+  /** Day key → XP earned that day. */
+  xpByDay: Record<string, number>;
+  settings: Settings;
+};
+
+export const initialState: LearnerState = {
+  v: 1,
+  stops: {},
+  words: {},
+  sentences: {},
+  xpByDay: {},
+  settings: { pack: 'food', dailyGoal: 30, slowRate: 0.75, reminder: 'off' },
+};
+
+export const XP = { stop: 15, gymItem: 2 } as const;
+
+export function migrate(raw: unknown): LearnerState {
+  const s = (raw ?? {}) as Partial<LearnerState>;
+  return {
+    ...initialState,
+    ...s,
+    v: 1,
+    settings: { ...initialState.settings, ...(s.settings ?? {}) },
+  };
+}
+
+function addXp(state: LearnerState, amount: number, now: number): LearnerState {
+  const k = dayKey(now);
+  return { ...state, xpByDay: { ...state.xpByDay, [k]: (state.xpByDay[k] ?? 0) + amount } };
+}
+
+/** Finishing a stop marks it done and puts its words and sentences into the Gym. */
+export function completeStop(state: LearnerState, stopId: string, wordIds: string[], sentenceIds: string[], now: number): LearnerState {
+  const words = { ...state.words };
+  for (const w of wordIds) if (!words[w]) words[w] = review(undefined, 'good', now);
+  const sentences = { ...state.sentences };
+  for (const id of sentenceIds) if (!sentences[id]) sentences[id] = review(undefined, 'good', now);
+  const first = !state.stops[stopId];
+  const next = { ...state, stops: { ...state.stops, [stopId]: state.stops[stopId] ?? now }, words, sentences };
+  return first ? addXp(next, XP.stop, now) : next;
+}
+
+export type ItemKind = 'word' | 'sentence';
+
+export function rateItem(state: LearnerState, kind: ItemKind, id: string, rating: Rating, now: number): LearnerState {
+  const key = kind === 'word' ? 'words' : 'sentences';
+  const next = { ...state, [key]: { ...state[key], [id]: review(state[key][id], rating, now) } };
+  return addXp(next, XP.gymItem, now);
+}
+
+export const xpToday = (s: LearnerState, now: number) => s.xpByDay[dayKey(now)] ?? 0;
+export const xpTotal = (s: LearnerState) => Object.values(s.xpByDay).reduce((a, b) => a + b, 0);
+export const streakDays = (s: LearnerState, now: number) =>
+  streak(new Set(Object.keys(s.xpByDay).filter((k) => s.xpByDay[k] > 0)), now);
+
+export type GymItem = { kind: ItemKind; id: string; strength: number };
+
+/** Items for today's Gym: everything due, then the weakest, up to `max`. */
+export function gymQueue(s: LearnerState, now: number, max = 10): GymItem[] {
+  const all: (GymItem & { due: boolean })[] = [
+    ...Object.entries(s.words).map(([id, m]) => ({ kind: 'word' as const, id, strength: strength(m, now), due: m.due <= now })),
+    ...Object.entries(s.sentences).map(([id, m]) => ({ kind: 'sentence' as const, id, strength: strength(m, now), due: m.due <= now })),
+  ];
+  const due = all.filter((i) => i.due).sort((a, b) => a.strength - b.strength);
+  const rest = all.filter((i) => !i.due).sort((a, b) => a.strength - b.strength);
+  return [...due, ...rest].slice(0, max).map(({ kind, id, strength: st }) => ({ kind, id, strength: st }));
+}
+
+export const dueCount = (s: LearnerState, now: number) =>
+  Object.values(s.words).filter((m) => m.due <= now).length + Object.values(s.sentences).filter((m) => m.due <= now).length;
+
+/** The first stop, in course order, that isn't finished yet. */
+export function nextStop<T extends { id: string }>(s: LearnerState, stops: T[]): T | undefined {
+  return stops.find((st) => !s.stops[st.id]);
+}
