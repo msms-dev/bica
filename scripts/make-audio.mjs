@@ -1,0 +1,81 @@
+// Generates Bica's audio with the chosen voice: one clip per word and one per sentence.
+//
+// Usage (on the Mac, in the bica folder):
+//   ELEVENLABS_API_KEY=$(cat ~/.secrets/elevenlabs_key) node scripts/make-audio.mjs 0 1
+//   node scripts/make-audio.mjs 0 1 --dry-run      (counts characters, spends nothing)
+//
+// Arguments are unit numbers, or "all". Clips go to audio/ (gitignored) and are listed in
+// audio/manifest.json. A clip is only made again if its text, voice, model or speed changed.
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { UNITS, sentenceById, wordById } from '../src/course/index.ts';
+
+const config = JSON.parse(readFileSync(new URL('./voice.config.json', import.meta.url), 'utf8'));
+const args = process.argv.slice(2);
+const dry = args.includes('--dry-run');
+const wanted = args.filter((a) => !a.startsWith('--'));
+if (!wanted.length) throw new Error('Say which units, for example: node scripts/make-audio.mjs 0 1');
+const units = wanted.includes('all') ? UNITS.filter((u) => u.stops.length) : wanted.map((n) => UNITS.find((u) => u.id === Number(n))).filter(Boolean);
+
+// Everything said aloud in these units: their sentences, and every word in them (not names).
+const sentenceIds = new Set();
+for (const u of units) for (const st of u.stops) for (const id of [st.anchor, ...st.swaps, ...st.build]) sentenceIds.add(id);
+const wordIds = new Set();
+for (const id of sentenceIds) for (const t of sentenceById[id].tokens) wordIds.add(t.w);
+
+/** What the app says for a word card: nouns with their article. */
+const wordText = (w) => (w.gender ? `${w.gender === 'f' ? 'a' : 'o'} ${w.pt}` : w.pt);
+const isName = (w) => /^[A-Z]/.test(w.pt) || w.en.startsWith('(');
+
+const jobs = [
+  ...[...wordIds].map((id) => wordById[id]).filter((w) => !isName(w)).map((w) => ({ id: w.id, kind: 'w', text: wordText(w) })),
+  ...[...sentenceIds].map((id) => ({ id, kind: 's', text: sentenceById[id].pt })),
+];
+
+const manifestPath = 'audio/manifest.json';
+const manifest = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, 'utf8')) : {};
+const hashOf = (text) =>
+  createHash('sha1').update([text, config.voiceId, config.modelId, config.settings.speed].join('|')).digest('hex').slice(0, 10);
+
+const todo = jobs.filter((j) => manifest[j.id]?.hash !== hashOf(j.text) || !existsSync(manifest[j.id].file));
+const chars = todo.reduce((n, j) => n + j.text.length, 0);
+console.log(`Units ${units.map((u) => u.id).join(', ')}: ${jobs.length} clips, ${todo.length} to make, about ${chars} characters.`);
+if (dry || !todo.length) process.exit(0);
+
+const key = process.env.ELEVENLABS_API_KEY;
+if (!key) throw new Error('Set ELEVENLABS_API_KEY first: ELEVENLABS_API_KEY=$(cat ~/.secrets/elevenlabs_key) node scripts/make-audio.mjs …');
+
+async function speak(text) {
+  for (let attempt = 1; ; attempt++) {
+    const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${config.voiceId}?output_format=mp3_44100_64`, {
+      method: 'POST',
+      headers: { 'xi-api-key': key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, model_id: config.modelId, voice_settings: config.settings }),
+    });
+    if (res.ok) return Buffer.from(await res.arrayBuffer());
+    const body = await res.text();
+    if ((res.status === 429 || res.status >= 500) && attempt < 5) {
+      await new Promise((r) => setTimeout(r, 2000 * attempt));
+      continue;
+    }
+    throw new Error(`${res.status} ${body}`);
+  }
+}
+
+mkdirSync('audio/w', { recursive: true });
+mkdirSync('audio/s', { recursive: true });
+let done = 0;
+const queue = [...todo];
+async function worker() {
+  for (let job = queue.shift(); job; job = queue.shift()) {
+    const hash = hashOf(job.text);
+    const file = `audio/${job.kind}/${job.id}-${hash}.mp3`;
+    writeFileSync(file, await speak(job.text));
+    manifest[job.id] = { kind: job.kind, text: job.text, hash, file, uploaded: false };
+    writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
+    done += 1;
+    console.log(`${String(done).padStart(3)}/${todo.length}  ${job.text}`);
+  }
+}
+await Promise.all([worker(), worker(), worker()]);
+console.log('Done. Listen in Finder (open audio), then upload with: node scripts/upload-audio.mjs');
