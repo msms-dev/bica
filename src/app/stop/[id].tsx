@@ -166,7 +166,7 @@ export default function StopScreen() {
           <View style={{ flexDirection: 'row', gap: 10, alignSelf: 'stretch' }}>
             <Stat label="XP" value={`+${XP.stop}`} color={colors.tramDark} />
             <Stat label="Right" value={score.total ? `${score.right}/${score.total}` : '–'} color={colors.good} />
-            <Stat label="Streak" value={`${streakDays(state, now)} days`} color={colors.warn} />
+            <Stat label="Streak" value={`${streakDays(state, now)} day${streakDays(state, now) === 1 ? '' : 's'}`} color={colors.warn} />
           </View>
           <View style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 14, alignSelf: 'stretch', gap: 4 }}>
             <Muted>Added to your Gym</Muted>
