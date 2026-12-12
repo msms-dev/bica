@@ -47,6 +47,11 @@ export default function GymScreen() {
         <Drill title="Build from memory" detail="English to Portuguese" />
         <Drill title="Gender sprint" detail="o or a?" />
       </View>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Drill title="Listen only" detail="What does it mean?" />
+        <Drill title="Fix the ending" detail="fria or frio?" />
+        <Drill title="Meaning" detail="Word to English" />
+      </View>
       <Muted>Say it joins the Gym when Bica has its own app build.</Muted>
 
       {words.length ? (

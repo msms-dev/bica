@@ -312,6 +312,8 @@ export function Choice({
   options,
   answer,
   speakText,
+  header,
+  reveal,
   onDone,
 }: {
   prompt: string;
@@ -319,16 +321,22 @@ export function Choice({
   options: string[];
   answer: string;
   speakText?: string;
+  /** Shown in place of the prompt, e.g. play buttons for a listening question. */
+  header?: React.ReactNode;
+  /** Shown once an answer is picked, e.g. the Portuguese that was heard. */
+  reveal?: React.ReactNode;
   onDone: (correct: boolean) => void;
 }) {
   const [chosen, setChosen] = useState<string | null>(null);
   return (
     <View style={{ gap: 12 }}>
       {sub ? <Muted>{sub}</Muted> : null}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        <Text style={{ fontFamily: fonts.serif, fontSize: 30, color: colors.ink, flexShrink: 1 }}>{prompt}</Text>
-        {speakText ? <SpeakButton text={speakText} /> : null}
-      </View>
+      {header ?? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Text style={{ fontFamily: fonts.serif, fontSize: 30, color: colors.ink, flexShrink: 1 }}>{prompt}</Text>
+          {speakText ? <SpeakButton text={speakText} /> : null}
+        </View>
+      )}
       {options.map((o) => {
         const isAnswer = o === answer;
         const isChosen = o === chosen;
@@ -346,6 +354,7 @@ export function Choice({
           </Pressable>
         );
       })}
+      {chosen !== null && reveal ? reveal : null}
       {chosen !== null ? <Button label="Continue" onPress={() => onDone(chosen === answer)} /> : null}
     </View>
   );
@@ -367,3 +376,12 @@ export const quizzable = (wordId: string) => {
   const w = wordById[wordId];
   return !!w && !w.en.startsWith('(') && !/^[A-Z]/.test(w.pt);
 };
+
+/** Other forms of a describing word, for "fix the ending": masculine, feminine, and their plurals. */
+export function adjectiveForms(wordId: string): string[] | null {
+  const w = wordById[wordId];
+  if (!w || w.part !== 'adjective' || !w.feminine) return null;
+  const mPl = w.plural ?? `${w.pt}s`;
+  const fPl = `${w.feminine}s`;
+  return [...new Set([w.pt, w.feminine, mPl, fPl])];
+}

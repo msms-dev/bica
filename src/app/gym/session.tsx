@@ -4,24 +4,60 @@ import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
-import { sentenceById, wordById } from '../../course/index.ts';
+import { SENTENCES, sentenceById, wordById } from '../../course/index.ts';
+import { tokenOffsets } from '../../course/offsets.ts';
 import { useStore } from '../../engine/store.tsx';
 import { gymQueue, type GymItem } from '../../engine/learner.ts';
 import { Button, Muted, Screen } from '../../components/ui.tsx';
-import { Choice, TileBuilder, meaningOptions } from '../../components/bica.tsx';
+import { Choice, PlayButtons, SentenceView, TileBuilder, adjectiveForms, meaningOptions } from '../../components/bica.tsx';
 import { colors, fonts, radius } from '../../theme/tokens.ts';
 
 type Drill =
   | { item: GymItem; kind: 'meaning' }
   | { item: GymItem; kind: 'gender' }
   | { item: GymItem; kind: 'listen' }
-  | { item: GymItem; kind: 'build' };
+  | { item: GymItem; kind: 'build' }
+  | { item: GymItem; kind: 'hear' }
+  | { item: GymItem; kind: 'agree'; token: number; forms: string[] };
+
+/** The first describing word in a sentence whose ending can change, for "fix the ending". */
+function agreeTarget(sentenceId: string): { token: number; forms: string[] } | null {
+  const s = sentenceById[sentenceId];
+  for (let i = 0; i < s.tokens.length; i++) {
+    const forms = adjectiveForms(s.tokens[i].w);
+    if (forms && forms.length > 2) return { token: i, forms };
+  }
+  return null;
+}
 
 function drillFor(item: GymItem, n: number): Drill {
-  if (item.kind === 'sentence') return { item, kind: n % 2 ? 'build' : 'listen' };
+  if (item.kind === 'sentence') {
+    const agree = agreeTarget(item.id);
+    const turn = n % 4;
+    if (turn === 3 && agree) return { item, kind: 'agree', ...agree };
+    if (turn === 2) return { item, kind: 'hear' };
+    return { item, kind: turn === 1 ? 'build' : 'listen' };
+  }
   const w = wordById[item.id];
   if (w?.gender && n % 2 === 0) return { item, kind: 'gender' };
   return { item, kind: 'meaning' };
+}
+
+/** The sentence as written, with one word replaced by a blank. */
+function blankOut(sentenceId: string, token: number): string {
+  const s = sentenceById[sentenceId];
+  const span = tokenOffsets(s)[token];
+  return `${s.pt.slice(0, span.start)}____${s.pt.slice(span.end)}`;
+}
+
+/** Three English meanings to choose from for a sentence heard aloud. */
+function hearOptions(sentenceId: string, learned: string[]): string[] {
+  const right = sentenceById[sentenceId].en;
+  const pool = [...learned, ...SENTENCES.map((x) => x.id)].map((id) => sentenceById[id]?.en).filter((en) => en && en !== right);
+  const seed = [...sentenceId].reduce((a, c) => a + c.charCodeAt(0), 0);
+  const others = [...new Set(pool)].sort((a, b) => ((a.length * 31 + seed) % 17) - ((b.length * 31 + seed) % 17)).slice(0, 2);
+  const all = [right, ...others];
+  return all.map((_, i) => all[(i + seed) % all.length]);
 }
 
 export default function GymSession() {
@@ -81,6 +117,34 @@ export default function GymSession() {
               speakText={wordById[d.item.id].pt}
               options={['o', 'a']}
               answer={wordById[d.item.id].gender === 'f' ? 'a' : 'o'}
+              onDone={(ok) => answer(d, ok)}
+            />
+          ) : null}
+          {d.kind === 'hear' ? (
+            <Choice
+              key={i}
+              sub="Listen only · what does it mean?"
+              prompt=""
+              header={<PlayButtons text={sentenceById[d.item.id].pt} clipId={d.item.id} />}
+              options={hearOptions(d.item.id, Object.keys(state.sentences))}
+              answer={sentenceById[d.item.id].en}
+              reveal={<SentenceView sentence={sentenceById[d.item.id]} gloss={false} size={18} />}
+              onDone={(ok) => answer(d, ok)}
+            />
+          ) : null}
+          {d.kind === 'agree' ? (
+            <Choice
+              key={i}
+              sub={`Fix the ending · ${sentenceById[d.item.id].en}`}
+              prompt=""
+              header={
+                <Text style={{ fontFamily: fonts.serif, fontSize: 24, lineHeight: 34, color: colors.ink }}>
+                  {blankOut(d.item.id, d.token)}
+                </Text>
+              }
+              options={d.forms}
+              answer={sentenceById[d.item.id].tokens[d.token].t ?? wordById[sentenceById[d.item.id].tokens[d.token].w].pt}
+              reveal={<SentenceView sentence={sentenceById[d.item.id]} gloss={false} size={18} />}
               onDone={(ok) => answer(d, ok)}
             />
           ) : null}
