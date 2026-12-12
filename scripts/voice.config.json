@@ -1,6 +1,6 @@
 {
   "voiceName": "Portuguese (Portugal) voice under test",
-  "voiceId": "8foLU5173A87BIEcTMoJ",
+  "voiceId": "aLFUti4k8YKvtQGXv0UO",
   "modelId": "eleven_multilingual_v2",
   "settings": {
     "stability": 0.75,
@@ -15,6 +15,11 @@
     {
       "name": "Rodrigo",
       "voiceId": "A6CfBSp8JazAJyTxRmON",
+      "reason": "Brazilian accent"
+    },
+    {
+      "name": "second test voice",
+      "voiceId": "8foLU5173A87BIEcTMoJ",
       "reason": "Brazilian accent"
     }
   ]
