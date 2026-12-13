@@ -5,7 +5,7 @@
 // Portuguese voice reads the text and reports each word as it reaches it.
 import { Platform } from 'react-native';
 import * as Speech from 'expo-speech';
-import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
+import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import { audioUrl } from '../content/audioConfig.ts';
 import { CLIPS } from '../content/clips.ts';
 import { TIMINGS } from '../content/timings.ts';
@@ -14,6 +14,17 @@ import { tokenAtChar, tokenAtTime, tokenOffsets } from '../course/offsets.ts';
 import { setSpoken } from './spoken.ts';
 
 let current: AudioPlayer | null = null;
+let modeSet = false;
+
+// iPhones mute app audio when the side switch is on silent unless the app opts out. A language
+// app should always be heard, so ask once before the first sound.
+function ensureAudioMode() {
+  if (modeSet) return;
+  modeSet = true;
+  setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'duckOthers' }).catch(() => {
+    modeSet = false;
+  });
+}
 
 function stop() {
   Speech.stop();
@@ -34,6 +45,7 @@ function stop() {
  */
 export function speak(text: string, clipId?: string, slowRate?: number) {
   stop();
+  ensureAudioMode();
   const rate = slowRate ?? 1;
   const sentence = clipId ? sentenceById[clipId] : undefined;
   const path = clipId ? CLIPS[clipId] : undefined;
@@ -57,6 +69,11 @@ export function speak(text: string, clipId?: string, slowRate?: number) {
     });
     player.setPlaybackRate(rate, 'high');
     player.play();
+    if (__DEV__) {
+      player.addListener('playbackStatusUpdate', (st) => {
+        if ((st as { error?: unknown }).error) console.warn('Bica audio error', path, (st as { error?: unknown }).error);
+      });
+    }
     return;
   }
 
