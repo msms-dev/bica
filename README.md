@@ -44,6 +44,14 @@ npm run go
 
 Point the iPhone Camera at the QR code and tap the banner. Bica opens in Expo Go. Everything works except Say it, which shows "Coming soon", because Expo Go doesn't include speech recognition.
 
+### 4a. On the phone without the laptop (Expo Go, like Monty)
+
+```bash
+npx eas-cli@latest update --channel main --environment production --message "First version"
+```
+
+On the iPhone, open Expo Go signed in to the same Expo account, then open the link that `eas update` printed (or go to the update on expo.dev, tap **Preview**, and scan the QR code with the Camera). Bica opens over mobile data, with no laptop, and stays in Expo Go's recent projects. Run the same command whenever there's something new; your progress is kept.
+
 ### 4b. Bica's own build (once you have an Apple Developer account)
 
 ```bash
