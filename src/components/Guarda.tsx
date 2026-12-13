@@ -107,8 +107,8 @@ function Body({ mood, blink }: { mood: Mood; blink: boolean }) {
         </>
       )}
       {/* moustache and mouth */}
-      <Path d="M66 108q14 7 28 0q-14 4-28 0z" fill="#5A3A22" stroke="#5A3A22" strokeWidth={2} strokeLinejoin="round" />
-      {smiling ? <Path d="M72 112q8 6 16 0" stroke="#1D2B3A" strokeWidth={2.5} fill="none" strokeLinecap="round" /> : null}
+      <Path d="M80 106c-5-4-13-4-17 1c-3 4-8 4-10 1c1 6 8 9 14 7c5-1 9-4 13-6c4 2 8 5 13 6c6 2 13-1 14-7c-2 3-7 3-10-1c-4-5-12-5-17-1z" fill="#5A3A22" />
+      {smiling ? <Path d="M73 116q7 5 14 0" stroke="#1D2B3A" strokeWidth={2.5} fill="none" strokeLinecap="round" /> : null}
       <Circle cx={50} cy={108} r={4} fill="#F7A8A0" opacity={0.8} />
       <Circle cx={110} cy={108} r={4} fill="#F7A8A0" opacity={0.8} />
       {/* headlights */}
