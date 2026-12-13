@@ -5,11 +5,12 @@ import { useRouter } from 'expo-router';
 import { conjugate, endings, TENSES, VERB_IDS, type Tense } from '../../course/verbs.ts';
 import { useStore } from '../../engine/store.tsx';
 import { BackHeader, Muted, Screen } from '../../components/ui.tsx';
-import { ENDING, FormText, TenseChips, VerbLegend } from '../../components/verbs.tsx';
+import { CheatSheetIntro, ENDING, FormText, TenseChips, VerbLegend, WhoStrip } from '../../components/verbs.tsx';
 import { ChevronIcon } from '../../components/icons.tsx';
 import { colors, fonts, radius } from '../../theme/tokens.ts';
 
 const SHORT = ['eu', 'tu', 'ele', 'nós', 'eles'];
+const SHORT_EN = ['I', 'you', 'he', 'we', 'they'];
 
 export default function VerbsScreen() {
   const router = useRouter();
@@ -33,6 +34,9 @@ export default function VerbsScreen() {
         <Muted>Every verb in Bica, in every form you'll learn.</Muted>
       </View>
 
+      <CheatSheetIntro />
+      <WhoStrip />
+
       <TenseChips value={tense} onChange={setTense} unlocked={unlocked} />
 
       <View style={sheet}>
@@ -41,15 +45,15 @@ export default function VerbsScreen() {
             {info.name} <Text style={{ fontFamily: fonts.sans, color: colors.muted, fontSize: 13 }}>· {info.pt}</Text>
           </Text>
           <Text style={{ fontFamily: fonts.sansSemi, fontSize: 11, color: unlocked(tense) ? colors.good : colors.muted }}>
-            {unlocked(tense) ? `UNIT ${info.unit} ✓` : `UNIT ${info.unit}`}
+            {tense === 'present' ? 'FROM THE START' : unlocked(tense) ? `UNIT ${info.unit} ✓` : `UNIT ${info.unit}`}
           </Text>
         </View>
         <Muted>{info.note}</Muted>
         <View style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: colors.surfaceInset, paddingTop: 8 }}>
-          <View style={{ width: 44, gap: 6, paddingTop: 22 }}>
-            {SHORT.map((p) => (
+          <View style={{ width: 62, gap: 6, paddingTop: 22 }}>
+            {SHORT.map((p, n) => (
               <Text key={p} style={cellPerson}>
-                {p}
+                {p} <Text style={{ fontSize: 10, color: colors.muted }}>{SHORT_EN[n]}</Text>
               </Text>
             ))}
           </View>

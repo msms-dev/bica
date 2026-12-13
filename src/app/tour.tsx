@@ -98,7 +98,7 @@ export default function TourScreen() {
     },
     {
       title: 'Five kinds of word',
-      says: 'Every sentence is built from five kinds of word, and each has its own colour. Your first five stops explain them one by one.',
+      says: 'Every sentence is built from five kinds of word, and each has its own colour. Your first few stops explain them one by one.',
       body: (
         <View style={{ gap: 8 }}>
           {PARTS.map(([p, text]) => (

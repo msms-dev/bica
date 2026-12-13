@@ -90,6 +90,7 @@ export const unit1: Unit = {
         'Bom dia until lunch, boa tarde until dark, boa noite in the evening.',
         'Chamo-me means "I call myself". The little word me hangs after the verb with a hyphen.',
       ],
+      peeks: [{ text: 'Chamar-se is a verb that comes with its own little word. Me and te are explained properly in stop 2.6.', stop: '2.6' }],
     },
     {
       id: '1.2', title: 'Thanks and please', adds: 'little', anchor: 's1-obrigado-ate',
@@ -98,6 +99,7 @@ export const unit1: Unit = {
         'A man says obrigado, a woman says obrigada.',
         'Desculpe is "sorry". Com licença is "excuse me" when you need to get past.',
       ],
+      peeks: [{ text: 'Obrigado and obrigada show that words can be masculine or feminine. That is in stop 2.3.', stop: '2.3' }],
     },
     {
       id: '1.3', title: 'Asking a name', adds: 'pronoun', anchor: 's1-como',
@@ -105,6 +107,10 @@ export const unit1: Unit = {
       points: [
         'Te is "yourself", to a friend. After a question word it moves in front of the verb: como te chamas?',
         'To someone you would call o senhor or a senhora, say: como se chama?',
+      ],
+      peeks: [
+        { text: 'Tu is the friendly "you". All the who-words come in stop 2.1.', stop: '2.1' },
+        { text: 'Chamas ends in -as: that ending means "you". See stop 0.2.', stop: '0.2' },
       ],
     },
     {
@@ -114,6 +120,10 @@ export const unit1: Unit = {
         'Quero is "I want". Queria ("I\'d like") is softer and very common in cafés.',
         'Se faz favor is an everyday Portuguese "please". Por favor works too.',
         'Um café in Portugal is an espresso. In Lisbon it is also called uma bica.',
+      ],
+      peeks: [
+        { text: 'Um means "a". Feminine words use uma: uma água. More in stop 2.3.', stop: '2.3' },
+        { text: 'Quero ends in -o, so it means "I want", no eu needed. See stop 0.2.', stop: '0.2' },
       ],
     },
     {

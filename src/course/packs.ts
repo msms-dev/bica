@@ -125,15 +125,15 @@ export const packSentences: Sentence[] = [
 /** Stop id → extra sentences for each theme. */
 export const PACK_STOPS: Record<Exclude<PackId, 'food'>, Record<string, string[]>> = {
   travel: {
-    '0.8': ['tr-praias-quentes'], '1.4': ['tr-bilhete'], '2.2': ['tr-cidade'], '3.3': ['tr-hotel'], '4.1': ['tr-viajo'],
+    '0.9': ['tr-praias-quentes'], '1.4': ['tr-bilhete'], '2.2': ['tr-cidade'], '3.3': ['tr-hotel'], '4.1': ['tr-viajo'],
     '5.1': ['tr-praias-bonitas'], '6.3': ['tr-aeroporto'], '7.2': ['tr-estacao'], '8.1': ['tr-lisboa'], '9.3': ['tr-porto'],
   },
   work: {
-    '0.7': ['wk-reunioes'], '2.1': ['wk-professor'], '2.2': ['wk-escritorio'], '3.1': ['wk-ocupado'], '4.1': ['wk-trabalho-londres'],
+    '0.8': ['wk-reunioes'], '2.1': ['wk-professor'], '2.2': ['wk-escritorio'], '3.1': ['wk-ocupado'], '4.1': ['wk-trabalho-londres'],
     '4.3': ['wk-reuniao-dez'], '6.4': ['wk-email'], '7.2': ['wk-quando-reuniao'], '9.1': ['wk-colega'],
   },
   family: {
-    '0.7': ['fm-mae-cafe'], '2.1': ['fm-irma'], '3.3': ['fm-irmao-casa'], '4.1': ['fm-moramos'], '5.4': ['fm-casa-antiga'],
+    '0.8': ['fm-mae-cafe'], '2.1': ['fm-irma'], '3.3': ['fm-irmao-casa'], '4.1': ['fm-moramos'], '5.4': ['fm-casa-antiga'],
     '6.5': ['fm-familia'], '8.3': ['fm-domingo'],
   },
 };

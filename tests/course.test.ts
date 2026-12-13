@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { conjugate } from '../src/course/verbs.ts';
 import assert from 'node:assert/strict';
 import { ALL_STOPS, LEXICON, SENTENCES, UNITS, sentenceById, tokenText, wordById } from '../src/course/index.ts';
 
@@ -91,14 +92,31 @@ test('every theme sentence belongs to a real stop and is unique to its theme', a
 
 test('building-block stops come first, one per kind of word, and every spot sentence has that kind of word', () => {
   const blocks = ALL_STOPS.filter((s) => s.concept);
-  assert.deepEqual(blocks.map((s) => s.id), ['0.1', '0.2', '0.3', '0.4', '0.5']);
+  assert.deepEqual(blocks.map((s) => s.id), ['0.1', '0.2', '0.3', '0.4', '0.5', '0.6']);
   assert.equal(new Set(blocks.map((s) => s.concept!.part)).size, 5);
   for (const stop of blocks) {
     const c = stop.concept!;
-    assert.match(c.english, /\[[^\]]+\]/, `${stop.id}: english example marks a word`);
+    if (c.english) assert.match(c.english, /\[[^\]]+\]/, `${stop.id}: english example marks a word`);
+    assert.ok(c.english || c.visual, `${stop.id}: the first Idea page has an example`);
     for (const id of [stop.anchor, ...c.spot]) {
       assert.ok(sentenceById[id], `${stop.id}: ${id} exists`);
       assert.ok(sentenceById[id].tokens.some((t) => wordById[t.w].part === c.part), `${stop.id}: ${id} has a ${c.part}`);
     }
+  }
+});
+
+test('no building-block example uses a set phrase like por favor', () => {
+  for (const stop of ALL_STOPS.filter((s) => s.concept)) {
+    for (const id of [stop.anchor, ...stop.concept!.spot]) {
+      assert.ok(!sentenceById[id].tokens.some((t) => t.w === 'favor'), `${stop.id}: ${id}`);
+    }
+  }
+});
+
+test('family quizzes only use regular verbs, and sneak peeks point at real stops', () => {
+  for (const stop of ALL_STOPS) {
+    const q = stop.concept?.quiz;
+    if (q?.kind === 'family') for (const v of q.verbs) assert.ok(!conjugate(v).irregular && !conjugate(v).reflexive, `${stop.id}: ${v}`);
+    for (const p of stop.peeks ?? []) if (p.stop) assert.ok(ALL_STOPS.some((s) => s.id === p.stop), `${stop.id}: peek → ${p.stop}`);
   }
 });

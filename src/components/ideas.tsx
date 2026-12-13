@@ -1,0 +1,341 @@
+// Pieces for the Idea pages of building-block stops: English examples with marked words, the
+// drawn examples (o/a, the ending tells who, the verb families, the rule-breakers), the
+// "which family?" quiz, sneak-peek notes and the guarda-freio's "here's what's next" lines.
+import { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { speak } from '../audio/speak.ts';
+import { conjugate, formClipId, type Form } from '../course/verbs.ts';
+import { wordById } from '../course/index.ts';
+import type { IdeaPage, Part, Visual } from '../course/types.ts';
+import { colors, fonts, partColor, radius } from '../theme/tokens.ts';
+import { Muted } from './ui.tsx';
+import { Choice, PlayButtons } from './bica.tsx';
+import { FormText, ENDING, IRREG } from './verbs.tsx';
+import { GuardaSays } from './Guarda.tsx';
+import { SpeakerIcon } from './icons.tsx';
+
+/**
+ * An English line with some words marked, like "I [eat] bread". Each marked word is its own tag,
+ * so a highlight never spills onto a space or a line break.
+ */
+export function EnglishLine({ text, part, size = 19 }: { text: string; part: Part; size?: number }) {
+  const c = partColor[part];
+  const words = text.split(/\s+/).filter(Boolean);
+  let inMark = false;
+  const pieces: { word: string; mark: boolean }[] = [];
+  for (const w of words) {
+    const opens = w.startsWith('[');
+    const closes = w.includes(']');
+    const mark: boolean = inMark || opens;
+    pieces.push({ word: w.replace(/[[\]]/g, ''), mark });
+    inMark = mark && !closes;
+  }
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 6 }}>
+      {pieces.map((p, n) => {
+        if (!p.mark) {
+          return (
+            <Text key={n} style={{ fontFamily: fonts.serif, fontSize: size, color: colors.ink }}>
+              {p.word}
+            </Text>
+          );
+        }
+        // Keep trailing punctuation outside the tag: "[coffee]." → coffee + "."
+        const m = p.word.match(/^(.*?)([.,!?;:]*)$/)!;
+        return (
+          <View key={n} style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <View style={{ backgroundColor: c.fill, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 }}>
+              <Text style={{ fontFamily: fonts.serif, fontSize: size, color: c.ink }}>{m[1]}</Text>
+            </View>
+            {m[2] ? <Text style={{ fontFamily: fonts.serif, fontSize: size, color: colors.ink }}>{m[2]}</Text> : null}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+const PEOPLE = [
+  { pt: 'eu', en: 'I eat' },
+  { pt: 'tu', en: 'you eat' },
+  { pt: 'ele / ela', en: 'he / she eats' },
+  { pt: 'nós', en: 'we eat' },
+  { pt: 'eles / elas', en: 'they eat' },
+];
+
+/** comer for each person: the pronoun in grey (you can leave it out), the ending in orange. */
+function WhoEnding() {
+  const forms = conjugate('comer').forms.present;
+  const [on, setOn] = useState<number | null>(null);
+  return (
+    <View style={box}>
+      <Muted>comer · to eat</Muted>
+      {forms.map((f, p) =>
+        f ? (
+          <Pressable
+            key={p}
+            accessibilityRole="button"
+            accessibilityLabel={`${PEOPLE[p].pt} ${f.text}, ${PEOPLE[p].en}`}
+            onPress={() => {
+              setOn(p);
+              void speak(f.text, formClipId(f.text));
+            }}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 10,
+              minHeight: 46,
+              paddingHorizontal: 10,
+              borderRadius: radius.sm,
+              backgroundColor: on === p ? partColor.verb.fill : 'transparent',
+            }}
+          >
+            <Text style={{ width: 84, fontFamily: fonts.serif, fontSize: 16, color: colors.muted }}>({PEOPLE[p].pt})</Text>
+            <View style={{ width: 118 }}>
+              <FormText form={f} size={21} />
+            </View>
+            <Text style={{ flex: 1, fontFamily: fonts.sans, fontSize: 14, color: colors.inkSoft }}>{PEOPLE[p].en}</Text>
+            <SpeakerIcon color={colors.border} size={16} />
+          </Pressable>
+        ) : null,
+      )}
+      <Text style={{ fontFamily: fonts.sans, fontSize: 13, color: colors.muted }}>The words in brackets are optional. The orange ending does the job.</Text>
+    </View>
+  );
+}
+
+const split = (stem: string, ending: string): Form => ({ text: stem + ending, stem, ending, tail: '', irregular: false });
+const FAMILIES = [
+  { fam: '-ar', inf: split('fal', 'ar'), en: 'to speak', clip: 'falar', stem: 'fal', ends: ['o', 'as', 'a', 'amos', 'am'] },
+  { fam: '-er', inf: split('com', 'er'), en: 'to eat', clip: 'comer', stem: 'com', ends: ['o', 'es', 'e', 'emos', 'em'] },
+  { fam: '-ir', inf: split('part', 'ir'), en: 'to leave', clip: undefined, stem: 'part', ends: ['o', 'es', 'e', 'imos', 'em'] },
+];
+
+function Families() {
+  return (
+    <View style={{ flexDirection: 'row', gap: 8 }}>
+      {FAMILIES.map((f) => (
+        <Pressable
+          key={f.fam}
+          accessibilityRole="button"
+          accessibilityLabel={`${f.inf.text}, ${f.en}`}
+          onPress={() => void speak(f.inf.text, f.clip)}
+          style={{ flex: 1, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 10, alignItems: 'center', gap: 4 }}
+        >
+          <Text style={{ fontFamily: fonts.sansSemi, fontSize: 18, color: ENDING }}>{f.fam}</Text>
+          <FormText form={f.inf} size={20} />
+          <Text style={{ fontFamily: fonts.sans, fontSize: 12, color: colors.muted }}>{f.en}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+function FamilyEndings() {
+  const who = ['eu (I)', 'tu (you)', 'ele (he)', 'nós (we)', 'eles (they)'];
+  return (
+    <View style={box}>
+      <View style={{ flexDirection: 'row' }}>
+        <View style={{ width: 82, gap: 8, paddingTop: 26 }}>
+          {who.map((w) => (
+            <Text key={w} style={{ fontFamily: fonts.sansMedium, fontSize: 12, color: colors.muted, height: 22, lineHeight: 22 }}>
+              {w}
+            </Text>
+          ))}
+        </View>
+        {FAMILIES.map((f) => (
+          <View key={f.fam} style={{ flex: 1, gap: 8 }}>
+            <Text style={{ fontFamily: fonts.sansSemi, fontSize: 14, color: colors.ink, height: 18 }}>{f.inf.text}</Text>
+            {f.ends.map((e, n) => (
+              <View key={n} style={{ height: 22, justifyContent: 'center' }}>
+                <FormText form={split(f.stem, e)} size={16} />
+              </View>
+            ))}
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+const RULE_BREAKERS = [
+  { inf: 'ser', en: 'to be', real: 'sou', pattern: 'so' },
+  { inf: 'ter', en: 'to have', real: 'tenho', pattern: 'teo' },
+  { inf: 'ir', en: 'to go', real: 'vou', pattern: 'io' },
+  { inf: 'fazer', en: 'to do', real: 'faço', pattern: 'fazo' },
+];
+
+function IrregularPeek() {
+  return (
+    <View style={box}>
+      <View style={{ flexDirection: 'row' }}>
+        <Muted style={{ flex: 1.3 }}>verb</Muted>
+        <Muted style={{ flex: 1 }}>"I" really is</Muted>
+        <Muted style={{ flex: 1 }}>the pattern says</Muted>
+      </View>
+      {RULE_BREAKERS.map((r) => (
+        <Pressable
+          key={r.inf}
+          accessibilityRole="button"
+          accessibilityLabel={`${r.inf}, ${r.en}: eu ${r.real}`}
+          onPress={() => void speak(r.real, formClipId(r.real))}
+          style={{ flexDirection: 'row', alignItems: 'center', minHeight: 40, borderTopWidth: 1, borderTopColor: colors.surfaceInset }}
+        >
+          <View style={{ flex: 1.3 }}>
+            <Text style={{ fontFamily: fonts.serif, fontSize: 17, color: colors.ink }}>{r.inf}</Text>
+            <Text style={{ fontFamily: fonts.sans, fontSize: 11, color: colors.muted }}>{r.en}</Text>
+          </View>
+          <Text style={{ flex: 1, fontFamily: fonts.serif, fontSize: 19, color: IRREG }}>eu {r.real}</Text>
+          <Text style={{ flex: 1, fontFamily: fonts.serif, fontSize: 17, color: colors.muted, textDecorationLine: 'line-through' }}>{r.pattern}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+function Article() {
+  const cell = (little: string, noun: string, en: string, part: 'm' | 'f', clip?: string) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${little} ${noun}, ${en}`}
+      onPress={() => void speak(`${little} ${noun}`, clip)}
+      style={{ flex: 1, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 10, gap: 2 }}
+    >
+      <Text style={{ fontFamily: fonts.serif, fontSize: 20 }}>
+        <Text style={{ color: partColor.little.ink, backgroundColor: partColor.little.fill }}>{little}</Text>
+        <Text style={{ color: colors.ink }}> </Text>
+        <Text style={{ color: partColor.noun.ink }}>{noun}</Text>
+      </Text>
+      <Text style={{ fontFamily: fonts.sans, fontSize: 12, color: colors.muted }}>
+        {en} · {part === 'm' ? 'masculine' : 'feminine'}
+      </Text>
+    </Pressable>
+  );
+  return (
+    <View style={{ gap: 8 }}>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {cell('o', 'café', 'the coffee', 'm', 'cafe')}
+        {cell('a', 'sopa', 'the soup', 'f', 'sopa')}
+      </View>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {cell('um', 'café', 'a coffee', 'm')}
+        {cell('uma', 'sopa', 'a soup', 'f')}
+      </View>
+    </View>
+  );
+}
+
+export function IdeaVisual({ visual }: { visual: Visual }) {
+  switch (visual) {
+    case 'article':
+      return <Article />;
+    case 'whoEnding':
+      return <WhoEnding />;
+    case 'families':
+      return <Families />;
+    case 'familyEndings':
+      return <FamilyEndings />;
+    case 'irregularPeek':
+      return <IrregularPeek />;
+  }
+}
+
+/** One extra Idea page. */
+export function IdeaPageView({ stopId, page, n, of }: { stopId: string; page: IdeaPage; n: number; of: number }) {
+  return (
+    <>
+      <View style={{ gap: 4 }}>
+        <Text style={{ fontFamily: fonts.sansSemi, fontSize: 12, letterSpacing: 0.6, color: colors.accent }}>
+          STOP {stopId} · IDEA {n} OF {of}
+        </Text>
+        <Text style={{ fontFamily: fonts.serif, fontSize: 26, color: colors.ink }}>{page.title}</Text>
+      </View>
+      {page.text.map((t, k) => (
+        <Text key={k} style={{ fontFamily: fonts.sans, fontSize: 17, lineHeight: 25, color: colors.ink }}>
+          {t}
+        </Text>
+      ))}
+      {page.visual ? <IdeaVisual visual={page.visual} /> : null}
+      {page.after?.length ? (
+        <View style={{ backgroundColor: colors.accentTint, borderRadius: radius.md, padding: 14, gap: 8 }}>
+          {page.after.map((t, k) => (
+            <Text key={k} style={{ fontFamily: fonts.sans, fontSize: 15, lineHeight: 22, color: colors.ink }}>
+              {t}
+            </Text>
+          ))}
+        </View>
+      ) : null}
+    </>
+  );
+}
+
+/** "Which family is falar in?" */
+export function FamilyQuiz({ verbId, onDone }: { verbId: string; onDone: (ok: boolean) => void }) {
+  const v = conjugate(verbId);
+  const eu = v.forms.present[0]!;
+  return (
+    <Choice
+      sub="Which family?"
+      prompt=""
+      header={
+        <View style={{ gap: 4 }}>
+          <Text style={{ fontFamily: fonts.serif, fontSize: 32, color: colors.ink }}>{v.infinitive}</Text>
+          <Muted>{wordById[verbId].en}</Muted>
+        </View>
+      }
+      options={['-ar', '-er', '-ir']}
+      answer={`-${v.group}`}
+      reveal={
+        <View style={{ gap: 6 }}>
+          <Text style={{ fontFamily: fonts.sans, fontSize: 15, color: colors.ink }}>
+            {v.infinitive} ends in -{v.group}, so "I" is <Text style={{ fontFamily: fonts.sansSemi }}>{eu.text}</Text>.
+          </Text>
+          <PlayButtons text={eu.text} clipId={formClipId(eu.text)} compact />
+        </View>
+      }
+      onDone={onDone}
+    />
+  );
+}
+
+/** Notes for things a stop shows before they are taught. */
+export function Peeks({ peeks }: { peeks: { text: string; stop?: string }[] }) {
+  return (
+    <View style={{ backgroundColor: colors.tramTint, borderRadius: radius.md, padding: 14, gap: 8, borderWidth: 1, borderColor: colors.tram }}>
+      <Text style={{ fontFamily: fonts.sansSemi, fontSize: 11, letterSpacing: 0.6, color: colors.tramInk }}>SNEAK PEEK</Text>
+      {peeks.map((p, k) => (
+        <Text key={k} style={{ fontFamily: fonts.sans, fontSize: 15, lineHeight: 21, color: colors.ink }}>
+          {p.text}
+          {p.stop ? <Text style={{ color: colors.muted }}> (stop {p.stop})</Text> : null}
+        </Text>
+      ))}
+    </View>
+  );
+}
+
+/** The guarda-freio says what's coming, the first time each kind of step appears. */
+export function StepIntro({ text }: { text: string }) {
+  return (
+    <GuardaSays size={52}>
+      <Text style={{ fontFamily: fonts.sans, fontSize: 14, lineHeight: 20, color: colors.ink }}>{text}</Text>
+    </GuardaSays>
+  );
+}
+
+const box = { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: 12, gap: 6 } as const;
+
+/** The clips an Idea page's example can play, so they can be fetched ahead. */
+export function visualClips(visual?: Visual): string[] {
+  switch (visual) {
+    case 'whoEnding':
+      return conjugate('comer').forms.present.flatMap((f) => (f ? [formClipId(f.text)] : []));
+    case 'families':
+      return ['falar', 'comer'];
+    case 'irregularPeek':
+      return RULE_BREAKERS.map((r) => formClipId(r.real));
+    case 'article':
+      return ['cafe', 'sopa'];
+    default:
+      return [];
+  }
+}

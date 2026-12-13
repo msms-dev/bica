@@ -2,6 +2,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { feedback } from '../../audio/sfx.ts';
 import { prefetch, stopClipIds } from '../../audio/cache.ts';
+import { EnglishLine, FamilyQuiz, IdeaPageView, IdeaVisual, Peeks, StepIntro, visualClips } from '../../components/ideas.tsx';
+import { conjugate, formClipId } from '../../course/verbs.ts';
+
 import { Pressable, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ALL_STOPS, sentenceById, stopById, wordById, wordsOfStop } from '../../course/index.ts';
@@ -10,7 +13,7 @@ import { streakDays, XP } from '../../engine/learner.ts';
 import { Button, Muted, Screen } from '../../components/ui.tsx';
 import { Guarda, GuardaSays, LessonGuarda } from '../../components/Guarda.tsx';
 import { Choice, PartTag, PlayButtons, SentenceView, SpotPart, TileBuilder, WordCard, meaningOptions, quizzable } from '../../components/bica.tsx';
-import type { Concept, Part } from '../../course/types.ts';
+import type { Concept, Part, Stop } from '../../course/types.ts';
 import { SayIt } from '../../components/SayIt.tsx';
 import { PACK_NAMES, packSwaps } from '../../course/packs.ts';
 import { colors, fonts, partColor, radius } from '../../theme/tokens.ts';
@@ -18,7 +21,9 @@ import Svg, { Path } from 'react-native-svg';
 
 type Step =
   | { kind: 'concept' }
+  | { kind: 'idea'; page: number }
   | { kind: 'spot'; sentenceId: string }
+  | { kind: 'family'; verbId: string }
   | { kind: 'sentence' }
   | { kind: 'word'; wordId: string; last: boolean }
   | { kind: 'build'; sentenceId: string }
@@ -26,7 +31,7 @@ type Step =
   | { kind: 'lock'; wordId: string }
   | { kind: 'done' };
 
-const STEP_NAMES: Record<Step['kind'], string> = { concept: 'Idea', spot: 'Spot it', sentence: 'Sentence', word: 'Words', build: 'Build', say: 'Say', lock: 'Lock', done: 'Done' };
+const STEP_NAMES: Record<Step['kind'], string> = { concept: 'Idea', idea: 'Idea', spot: 'Spot it', family: 'Families', sentence: 'Sentence', word: 'Words', build: 'Build', say: 'Say', lock: 'Lock', done: 'Done' };
 
 export default function StopScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -47,17 +52,34 @@ export default function StopScreen() {
       .slice(0, 3)
       .map((w) => ({ kind: 'lock' as const, wordId: w }));
     if (stop.concept) {
-      const spots: Step[] = stop.concept.spot.map((sid) => ({ kind: 'spot' as const, sentenceId: sid }));
-      return [{ kind: 'concept' }, { kind: 'sentence' }, ...words, ...spots, ...locks, { kind: 'done' }];
+      const c = stop.concept;
+      const ideas: Step[] = (c.pages ?? []).map((_, n) => ({ kind: 'idea' as const, page: n }));
+      const practice: Step[] =
+        c.quiz?.kind === 'family'
+          ? c.quiz.verbs.map((v) => ({ kind: 'family' as const, verbId: v }))
+          : c.spot.map((sid) => ({ kind: 'spot' as const, sentenceId: sid }));
+      return [{ kind: 'concept' }, ...ideas, { kind: 'sentence' }, ...words, ...practice, ...locks, { kind: 'done' }];
     }
     return [{ kind: 'sentence' }, ...words, ...builds, { kind: 'say' }, ...locks, { kind: 'done' }];
   }, [stop]);
 
   const [i, setI] = useState(0);
   const [score, setScore] = useState({ right: 0, total: 0 });
+  /** Questions already answered: Back skips over them, so they can't be answered twice. */
+  const [doneQs, setDoneQs] = useState<number[]>([]);
   const step = steps[i];
-  const next = () => setI((n) => Math.min(n + 1, steps.length - 1));
+  const next = () =>
+    setI((n) => {
+      let k = n + 1;
+      while (k < steps.length - 1 && QUESTION_KINDS.includes(steps[k].kind) && doneQs.includes(k)) k++;
+      return Math.min(k, steps.length - 1);
+    });
+  const backTo = (() => {
+    for (let k = i - 1; k >= 0; k--) if (!QUESTION_KINDS.includes(steps[k].kind)) return k;
+    return -1;
+  })();
   const answered = (ok: boolean) => {
+    setDoneQs((d) => [...d, i]);
     setScore((s) => ({ right: s.right + (ok ? 1 : 0), total: s.total + 1 }));
     if (steps[i + 1]?.kind === 'done') {
       finishStop(stop.id, wordsOfStop(stop).filter(quizzable), gymSentences);
@@ -75,11 +97,19 @@ export default function StopScreen() {
 
   // Fetch this stop's clips now, so every Hear it plays straight away.
   useEffect(() => {
-    prefetch(stopClipIds(stop, themed, (sid) => sentenceById[sid]?.tokens.map((t) => t.w) ?? []));
+    const c = stop.concept;
+    const visuals = c ? [c.visual, ...(c.pages ?? []).map((p) => p.visual)].flatMap(visualClips) : [];
+    const families = c?.quiz?.kind === 'family' ? c.quiz.verbs.map((v) => formClipId(conjugate(v).forms.present[0]!.text)) : [];
+    prefetch([...stopClipIds(stop, themed, (sid) => sentenceById[sid]?.tokens.map((t) => t.w) ?? []), ...visuals, ...families]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stop.id]);
 
-  const kinds = [...new Set(steps.map((s) => s.kind))].filter((k) => k !== 'done');
+  const chip = (k: Step['kind']) => (k === 'idea' ? 'concept' : k);
+  const kinds = [...new Set(steps.map((s) => chip(s.kind)))].filter((k) => k !== 'done');
+  const sameKind = steps.map((s, n) => ({ s, n })).filter(({ s }) => chip(s.kind) === chip(step.kind));
+  const kindPos = sameKind.findIndex(({ n }) => n === i) + 1;
+  const firstOfKind = kindPos === 1 && step.kind !== 'idea';
+  const intro = introFor(stop, step.kind, sameKind.length);
   const progress = i / (steps.length - 1);
   const stopIndex = ALL_STOPS.findIndex((s) => s.id === stop.id);
   const following = ALL_STOPS[stopIndex + 1];
@@ -91,8 +121,11 @@ export default function StopScreen() {
   return (
     <Screen
       footer={
-        step.kind === 'concept' || step.kind === 'sentence' || step.kind === 'word' || step.kind === 'say' ? (
-          <Button label={step.kind === 'say' ? 'Continue' : 'Next'} onPress={advance} />
+        !QUESTION_KINDS.includes(step.kind) && step.kind !== 'done' ? (
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            {backTo >= 0 ? <Button kind="secondary" label="Back" onPress={() => setI(backTo)} style={{ flex: 1 }} /> : null}
+            <Button label={step.kind === 'say' ? 'Continue' : 'Next'} onPress={advance} style={{ flex: 2 }} />
+          </View>
         ) : undefined
       }
     >
@@ -110,7 +143,7 @@ export default function StopScreen() {
       {step.kind !== 'done' ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           {kinds.map((k) => {
-            const on = k === step.kind;
+            const on = k === chip(step.kind);
             return (
               <View key={k} style={{ borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: on ? colors.accent : 'transparent', borderWidth: 1, borderColor: on ? colors.accent : colors.border }}>
                 <Text style={{ fontFamily: fonts.sansSemi, fontSize: 12, color: on ? colors.onAccent : colors.muted }}>{STEP_NAMES[k]}</Text>
@@ -120,7 +153,25 @@ export default function StopScreen() {
         </View>
       ) : null}
 
-      {step.kind === 'concept' && stop.concept ? <ConceptCard stopId={stop.id} concept={stop.concept} /> : null}
+      {step.kind !== 'done' && chip(step.kind) !== 'concept' && sameKind.length > 1 ? (
+        <Text style={{ fontFamily: fonts.sansMedium, fontSize: 13, color: colors.muted }}>
+          {STEP_NAMES[chip(step.kind)]} {kindPos} of {sameKind.length}
+        </Text>
+      ) : null}
+      {firstOfKind && intro ? <StepIntro text={intro} /> : null}
+      {QUESTION_KINDS.includes(step.kind) && backTo >= 0 ? (
+        <Pressable accessibilityRole="button" onPress={() => setI(backTo)} hitSlop={8} style={{ alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' }}>
+          <Text style={{ fontFamily: fonts.sansSemi, fontSize: 14, color: colors.accent }}>‹ Back to the explanation</Text>
+        </Pressable>
+      ) : null}
+
+      {step.kind === 'concept' && stop.concept ? <ConceptCard stopId={stop.id} concept={stop.concept} pages={(stop.concept.pages?.length ?? 0) + 1} /> : null}
+
+      {step.kind === 'idea' && stop.concept?.pages ? (
+        <IdeaPageView stopId={stop.id} page={stop.concept.pages[step.page]} n={step.page + 2} of={stop.concept.pages.length + 1} />
+      ) : null}
+
+      {step.kind === 'family' ? <FamilyQuiz key={step.verbId} verbId={step.verbId} onDone={answered} /> : null}
 
       {step.kind === 'spot' && stop.concept ? (
         <SpotPart key={step.sentenceId} sentence={sentenceById[step.sentenceId]} part={stop.concept.part} onDone={answered} />
@@ -165,8 +216,8 @@ export default function StopScreen() {
               </Text>
             ))}
           </View>
+          {stop.peeks?.length ? <Peeks peeks={stop.peeks} /> : null}
           {stop.focus.length === 0 && swaps.length ? <Swaps ids={swaps} themed={themed} theme={pack} /> : null}
-          {stop.focus.length ? <Muted>Next, each word in its place.</Muted> : null}
         </>
       ) : null}
 
@@ -238,16 +289,43 @@ export default function StopScreen() {
   );
 }
 
+const QUESTION_KINDS: Step['kind'][] = ['spot', 'family', 'build', 'lock'];
+
+/** What the guarda-freio says the first time each kind of step comes up. */
+function introFor(stop: Stop, kind: Step['kind'], count: number): string | null {
+  const label = stop.concept ? partColor[stop.concept.part].label : '';
+  const n = (one: string, many: string) => (count === 1 ? one : many.replace('#', String(count)));
+  switch (kind) {
+    case 'sentence':
+      return stop.concept ? 'Now let’s see it in a real Portuguese sentence.' : null;
+    case 'word':
+      return n('Now the new word, in its place in the sentence.', 'Now # words from the sentence, one at a time, each in its place.');
+    case 'spot':
+      return n(`Your turn: find the ${label} in a new sentence.`, `Your turn: find the ${label} in # new sentences.`);
+    case 'family':
+      return `Your turn: put ${count} verbs into their families.`;
+    case 'build':
+      return n('Now build the sentence yourself from tiles.', 'Now build # sentences yourself from tiles.');
+    case 'say':
+      return 'Now say it out loud.';
+    case 'lock':
+      return n('Last bit: one quick question to lock it in.', 'Last bit: # quick questions to lock it in.');
+    default:
+      return null;
+  }
+}
+
 const PART_ORDER: Part[] = ['noun', 'verb', 'adjective', 'pronoun', 'little'];
 
 /** A building block explained in English first: what this kind of word does, with examples, in its colour. */
-function ConceptCard({ stopId, concept }: { stopId: string; concept: Concept }) {
+function ConceptCard({ stopId, concept, pages }: { stopId: string; concept: Concept; pages: number }) {
   const c = partColor[concept.part];
-  const pieces = concept.english.split(/(\[[^\]]+\])/).filter(Boolean);
   return (
     <>
       <View style={{ gap: 4 }}>
-        <Text style={{ fontFamily: fonts.sansSemi, fontSize: 12, letterSpacing: 0.6, color: colors.accent }}>STOP {stopId} · BUILDING BLOCK</Text>
+        <Text style={{ fontFamily: fonts.sansSemi, fontSize: 12, letterSpacing: 0.6, color: colors.accent }}>
+          STOP {stopId} · BUILDING BLOCK{pages > 1 ? ` · IDEA 1 OF ${pages}` : ''}
+        </Text>
         <Text style={{ fontFamily: fonts.serif, fontSize: 26, color: colors.ink }}>{concept.question}</Text>
       </View>
       <GuardaSays size={64}>
@@ -261,22 +339,16 @@ function ConceptCard({ stopId, concept }: { stopId: string; concept: Concept }) 
           <Text style={{ fontFamily: fonts.sansSemi, fontSize: 15, color: c.ink }}>{c.label}</Text>
         </View>
         <Text style={{ fontFamily: fonts.sans, fontSize: 17, lineHeight: 25, color: colors.ink }}>{concept.what}</Text>
-        <View style={{ backgroundColor: colors.surfaceInset, borderRadius: radius.md, padding: 12, gap: 6 }}>
-          <Muted>In English</Muted>
-          <Text style={{ fontFamily: fonts.serif, fontSize: 20, lineHeight: 32, color: colors.ink }}>
-            {pieces.map((p, n) =>
-              p.startsWith('[') ? (
-                <Text key={n} style={{ backgroundColor: c.fill, color: c.ink }}>
-                  {' '}
-                  {p.slice(1, -1)}{' '}
-                </Text>
-              ) : (
-                <Text key={n}>{p}</Text>
-              ),
-            )}
-          </Text>
-          <Text style={{ fontFamily: fonts.sans, fontSize: 14, color: colors.muted }}>More: {concept.examples.join(' · ')}</Text>
-        </View>
+        {concept.english ? (
+          <View style={{ backgroundColor: colors.surfaceInset, borderRadius: radius.md, padding: 12, gap: 8 }}>
+            <Muted>In English</Muted>
+            <EnglishLine text={concept.english} part={concept.part} />
+            {concept.examples?.length ? (
+              <Text style={{ fontFamily: fonts.sans, fontSize: 14, color: colors.muted }}>More: {concept.examples.join(' · ')}</Text>
+            ) : null}
+          </View>
+        ) : null}
+        {concept.visual ? <IdeaVisual visual={concept.visual} /> : null}
       </View>
       <View style={{ gap: 8 }}>
         <Muted>The five kinds of word</Muted>

@@ -189,6 +189,11 @@ export function WordCard({ wordId, form }: { wordId: string; form?: string }) {
         </Muted>
       ) : null}
       <Text style={{ fontFamily: fonts.sans, fontSize: 16, color: colors.inkSoft, textAlign: 'center' }}>{w.en}</Text>
+      {article ? (
+        <Muted style={{ textAlign: 'center' }}>
+          {article} = &quot;the&quot; for a {w.gender === 'f' ? 'feminine' : 'masculine'} word
+        </Muted>
+      ) : null}
       {w.feminine || w.plural ? (
         <Muted style={{ textAlign: 'center' }}>
           {[w.feminine ? `feminine: ${w.feminine}` : '', w.plural ? `plural: ${w.plural}` : ''].filter(Boolean).join(' · ')}
@@ -201,7 +206,7 @@ export function WordCard({ wordId, form }: { wordId: string; form?: string }) {
           onPress={() => router.push({ pathname: '/verbs/[id]', params: { id: w.id } })}
           style={{ minHeight: 40, justifyContent: 'center', paddingHorizontal: 12 }}
         >
-          <Text style={{ fontFamily: fonts.sansSemi, fontSize: 14, color: partColor.verb.ink }}>See all its forms ›</Text>
+          <Text style={{ fontFamily: fonts.sansSemi, fontSize: 14, color: partColor.verb.ink }}>See all its forms on the cheat sheet ›</Text>
         </Pressable>
       ) : null}
       {w.note ? (

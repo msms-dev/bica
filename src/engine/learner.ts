@@ -10,12 +10,14 @@ export type Settings = {
   reminder: string;
   /** Answer sounds and vibration. */
   feedback: boolean;
+  /** When the verb cheat sheet's first-time note was dismissed. */
+  verbIntroSeen?: number;
   /** When the welcome tour was last finished or skipped. */
   tourSeen?: number;
 };
 
 export type LearnerState = {
-  v: 2;
+  v: 3;
   /** Stop id → when it was finished. */
   stops: Record<string, number>;
   /** Word id → memory. */
@@ -28,7 +30,7 @@ export type LearnerState = {
 };
 
 export const initialState: LearnerState = {
-  v: 2,
+  v: 3,
   stops: {},
   words: {},
   sentences: {},
@@ -41,17 +43,25 @@ export const XP = { stop: 15, gymItem: 2 } as const;
 /** Version 2 added five building-block stops at the start of Unit 0, so the old 0.1-0.5 became 0.6-0.10. */
 const V2_STOPS: Record<string, string> = { '0.1': '0.6', '0.2': '0.7', '0.3': '0.8', '0.4': '0.9', '0.5': '0.10' };
 
+/** Version 3 added the verb-families stop as 0.3, so the old 0.3-0.10 moved up one. */
+const V3_STOPS: Record<string, string> = Object.fromEntries(
+  [3, 4, 5, 6, 7, 8, 9, 10].map((n) => [`0.${n}`, `0.${n + 1}`]),
+);
+
 export function migrate(raw: unknown): LearnerState {
   const s = (raw ?? {}) as Partial<Omit<LearnerState, 'v'>> & { v?: number };
   let stops = s.stops ?? {};
   if ((s.v ?? 1) < 2) {
     stops = Object.fromEntries(Object.entries(stops).map(([id, t]) => [V2_STOPS[id] ?? id, t]));
   }
+  if ((s.v ?? 1) < 3) {
+    stops = Object.fromEntries(Object.entries(stops).map(([id, t]) => [V3_STOPS[id] ?? id, t]));
+  }
   return {
     ...initialState,
     ...s,
     stops,
-    v: 2,
+    v: 3,
     settings: { ...initialState.settings, ...(s.settings ?? {}) },
   };
 }

@@ -19,7 +19,7 @@ export const LEXICON: Word[] = [
   // Nouns
   { id: 'sopa', pt: 'sopa', en: 'soup', part: 'noun', gender: 'f', packs: ['food'] },
   { id: 'carne', pt: 'carne', en: 'meat', part: 'noun', gender: 'f', packs: ['food'] },
-  { id: 'cafe', pt: 'café', en: 'coffee (an espresso)', part: 'noun', gender: 'm', plural: 'cafés', packs: ['food'], note: 'In Lisbon an espresso is also called uma bica.' },
+  { id: 'cafe', pt: 'café', en: 'coffee', part: 'noun', gender: 'm', plural: 'cafés', packs: ['food'], note: 'Ask for um café in Portugal and you get an espresso. In Lisbon it is also called uma bica, which is where this app gets its name.' },
   { id: 'agua', pt: 'água', en: 'water', part: 'noun', gender: 'f', packs: ['food'] },
   { id: 'pao', pt: 'pão', en: 'bread, a bread roll', part: 'noun', gender: 'm', plural: 'pães', packs: ['food'] },
   { id: 'dia', pt: 'dia', en: 'day', part: 'noun', gender: 'm', note: 'Ends in -a but is masculine: o dia.' },

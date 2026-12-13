@@ -9,7 +9,7 @@ import { speak, speakAll } from '../../audio/speak.ts';
 import { prefetch } from '../../audio/cache.ts';
 import { BackHeader, Muted, Screen } from '../../components/ui.tsx';
 import { SpeakButton } from '../../components/bica.tsx';
-import { FormText, IRREG, VerbLegend } from '../../components/verbs.tsx';
+import { CheatSheetIntro, FormText, IRREG, VerbLegend, WHO, WhoStrip } from '../../components/verbs.tsx';
 import { SpeakerIcon } from '../../components/icons.tsx';
 import { colors, fonts, partColor, radius } from '../../theme/tokens.ts';
 
@@ -45,6 +45,8 @@ export default function VerbScreen() {
         </View>
       ) : null}
 
+      <CheatSheetIntro />
+      <WhoStrip />
       <VerbLegend />
 
       <View style={sheet}>
@@ -87,7 +89,7 @@ export default function VerbScreen() {
                   {t.name} <Text style={{ fontFamily: fonts.sans, fontSize: 13, color: colors.muted }}>· {t.pt}</Text>
                 </Text>
                 <Text style={{ fontFamily: fonts.sansSemi, fontSize: 11, color: reached ? colors.good : colors.muted }}>
-                  {reached ? `UNIT ${t.unit} ✓` : `COMING IN UNIT ${t.unit}`}
+                  {t.id === 'present' ? 'FROM THE START' : reached ? `UNIT ${t.unit} ✓` : `COMING IN UNIT ${t.unit}`}
                 </Text>
               </View>
               <Pressable
@@ -116,7 +118,10 @@ export default function VerbScreen() {
                     backgroundColor: pressed ? colors.accentTint : 'transparent',
                   })}
                 >
-                  <Text style={{ width: 128, fontFamily: fonts.sansMedium, fontSize: 13, color: colors.muted }}>{v.impersonal ? 'it' : PERSONS[p]}</Text>
+                  <View style={{ width: 128 }}>
+                    <Text style={{ fontFamily: fonts.sansMedium, fontSize: 13, color: colors.muted }}>{v.impersonal ? 'it' : PERSONS[p]}</Text>
+                    {!v.impersonal ? <Text style={{ fontFamily: fonts.sans, fontSize: 11, color: colors.muted }}>{WHO[p].en}</Text> : null}
+                  </View>
                   <View style={{ flex: 1 }}>
                     <FormText form={f} size={18} />
                   </View>

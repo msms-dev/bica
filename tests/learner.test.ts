@@ -46,8 +46,10 @@ test('old saved state picks up new settings', () => {
 
 test('progress saved before the building-block stops moves to the renumbered stops', () => {
   const s = migrate({ v: 1, stops: { '0.1': 5, '0.5': 6, '1.2': 7 } });
-  assert.deepEqual(s.stops, { '0.6': 5, '0.10': 6, '1.2': 7 });
-  assert.equal(s.v, 2);
+  assert.deepEqual(s.stops, { '0.7': 5, '0.11': 6, '1.2': 7 });
+  assert.equal(s.v, 3);
+  const v2 = migrate({ v: 2, stops: { '0.1': 1, '0.2': 2, '0.3': 3, '0.10': 4 } });
+  assert.deepEqual(v2.stops, { '0.1': 1, '0.2': 2, '0.4': 3, '0.11': 4 });
   const again = migrate(s);
   assert.deepEqual(again.stops, s.stops, 'already-migrated progress is left alone');
 });

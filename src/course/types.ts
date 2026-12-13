@@ -66,7 +66,15 @@ export type Stop = {
   lines?: { speaker: string; sentence: string }[];
   /** A building-block stop: what one kind of word is, before any whole sentence is built. */
   concept?: Concept;
+  /** "Sneak peek" notes for things this stop shows before they are taught, each with where. */
+  peeks?: { text: string; stop?: string }[];
 };
+
+/** A drawn example on an Idea page. */
+export type Visual = 'article' | 'whoEnding' | 'families' | 'familyEndings' | 'irregularPeek';
+
+/** An extra Idea page: a heading, a few lines, an optional example, and lines after it. */
+export type IdeaPage = { title: string; text: string[]; visual?: Visual; after?: string[] };
 
 /** The idea behind one kind of word, explained in English first. */
 export type Concept = {
@@ -76,11 +84,17 @@ export type Concept = {
   /** One or two plain sentences on what this kind of word does. */
   what: string;
   /** An English sentence with the words of this kind marked by [brackets]. */
-  english: string;
+  english?: string;
   /** More English examples of this kind of word. */
-  examples: string[];
-  /** Sentences to find this kind of word in (spot the noun). */
+  examples?: string[];
+  /** A drawn example on the first Idea page. */
+  visual?: Visual;
+  /** Sentences that show this kind of word (spot the noun, or where a word sits). */
   spot: string[];
+  /** More Idea pages after the first, for topics that need more room. */
+  pages?: IdeaPage[];
+  /** The practice after the words: find the word kind (default), or sort verbs into families. */
+  quiz?: { kind: 'spot' } | { kind: 'family'; verbs: string[] };
 };
 
 export type Unit = {
