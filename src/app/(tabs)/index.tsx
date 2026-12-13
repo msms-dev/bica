@@ -6,7 +6,7 @@ import { useRouter } from 'expo-router';
 import { ALL_STOPS, UNITS, stopById, unitById } from '../../course/index.ts';
 import { useStore } from '../../engine/store.tsx';
 import { dueCount, nextStop, streakDays, xpToday } from '../../engine/learner.ts';
-import { Bar, Muted, Screen } from '../../components/ui.tsx';
+import { Muted, Screen } from '../../components/ui.tsx';
 import { FlameIcon, GymIcon } from '../../components/icons.tsx';
 import { TramLine } from '../../components/TramLine.tsx';
 import { StopCard } from '../../components/StopCard.tsx';
@@ -62,39 +62,22 @@ export default function RouteScreen() {
 
   return (
     <Screen grid footer={picked ? <StopCard stop={picked} isNext={false} onClose={() => setSelected(null)} /> : undefined}>
+      <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginBottom: -6 }}>
+        {due > 0 ? (
+          <Pressable onPress={() => router.navigate('/gym')} accessibilityRole="button" accessibilityLabel={`Gym, ${due} ready`} style={[pill, { backgroundColor: colors.warnTint, borderColor: colors.warnTint }]}>
+            <GymIcon color={colors.warn} size={14} />
+            <Text style={[pillText, { color: colors.warn }]}>{due}</Text>
+          </Pressable>
+        ) : null}
+        <View style={pill} accessibilityLabel={`${streak} day streak`}>
+          <FlameIcon color={colors.warn} />
+          <Text style={[pillText, { color: colors.warn }]}>{streak}</Text>
+        </View>
+      </View>
+
       <GuardaSays mood={mood} size={88}>
         {says}
       </GuardaSays>
-
-      <View style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: 12, gap: 10 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <View style={pill}>
-            <FlameIcon color={colors.warn} />
-            <Text style={[pillText, { color: colors.warn }]}>{streak}</Text>
-          </View>
-          <Bar value={today / goal} color={colors.tram} height={10} />
-          <Text style={{ fontFamily: fonts.sansSemi, fontSize: 12, color: colors.ink }}>
-            {today}/{goal} XP
-          </Text>
-        </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Muted style={{ width: 92 }}>Whole route</Muted>
-          <Bar value={doneCount / ALL_STOPS.length} color={colors.accent} height={6} />
-          <Text style={{ fontFamily: fonts.sansMedium, fontSize: 12, color: colors.muted }}>
-            {doneCount}/{ALL_STOPS.length}
-          </Text>
-        </View>
-        {due > 0 ? (
-          <Pressable
-            onPress={() => router.navigate('/gym')}
-            accessibilityRole="button"
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', backgroundColor: colors.warnTint, borderRadius: radius.sm, paddingHorizontal: 12, minHeight: 40 }}
-          >
-            <GymIcon color={colors.warn} size={18} />
-            <Text style={{ fontFamily: fonts.sansSemi, fontSize: 13, color: colors.warn }}>Gym · {due} ready</Text>
-          </Pressable>
-        ) : null}
-      </View>
 
       {next ? <StopCard stop={next} isNext /> : null}
 
