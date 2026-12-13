@@ -13,6 +13,7 @@ import { IBMPlexSerif_500Medium } from '@expo-google-fonts/ibm-plex-serif/500Med
 import { JetBrainsMono_500Medium } from '@expo-google-fonts/jetbrains-mono/500Medium';
 import { JetBrainsMono_700Bold } from '@expo-google-fonts/jetbrains-mono/700Bold';
 import { StoreProvider } from '../engine/store.tsx';
+import { LaunchBica } from '../components/LaunchBica.tsx';
 import { colors } from '../theme/tokens.ts';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -47,6 +48,7 @@ export default function RootLayout() {
             <Stack.Screen name="verbs/[id]" />
             <Stack.Screen name="tour" options={{ gestureEnabled: false, animation: 'fade' }} />
           </Stack>
+          <LaunchBica />
         </StoreProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
