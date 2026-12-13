@@ -246,3 +246,27 @@ export function conjQuestion(verbId: string, tenses: Tense[], seed: number): Con
   const shift = seed % all.length;
   return { tense, person, answer, options: all.map((_, i) => all[(i + shift) % all.length]) };
 }
+
+const MARKS: Record<string, string> = { '\u0301': '1', '\u0300': '2', '\u0302': '3', '\u0303': '4', '\u0327': '5' };
+
+/**
+ * The audio clip id for a verb form, from its spelling, so a form shared by two tenses
+ * (comemos) is recorded once. Accents become digits so falamos and falámos stay apart:
+ * "falámos" → "v-fala1mos", "vou comer" → "v-vou_comer".
+ */
+export function formClipId(text: string): string {
+  const out = [...text.toLowerCase().normalize('NFD')]
+    .map((ch) => (/[a-z0-9-]/.test(ch) ? ch : ch === ' ' ? '_' : (MARKS[ch] ?? '')))
+    .join('');
+  return `v-${out}`;
+}
+
+/** Every distinct verb form in the course, for recording. */
+export function allForms(): { id: string; text: string }[] {
+  const seen = new Map<string, string>();
+  for (const id of VERB_IDS) {
+    const v = conjugate(id);
+    for (const t of TENSES) for (const f of v.forms[t.id]) if (f) seen.set(formClipId(f.text), f.text);
+  }
+  return [...seen].map(([id, text]) => ({ id, text }));
+}

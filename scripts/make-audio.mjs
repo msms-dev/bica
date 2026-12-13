@@ -3,19 +3,22 @@
 // Usage (on the Mac, in the bica folder):
 //   ELEVENLABS_API_KEY=$(cat ~/.secrets/elevenlabs_key) node scripts/make-audio.mjs 0 1
 //   node scripts/make-audio.mjs 0 1 --dry-run      (counts characters, spends nothing)
+//   node scripts/make-audio.mjs verbs              (every form on the verb cheat sheets)
 //
-// Arguments are unit numbers, or "all". Clips go to audio/ (gitignored) and are listed in
+// Arguments are unit numbers, "all", and/or "verbs". Clips go to audio/ (gitignored) and are listed in
 // audio/manifest.json. A clip is only made again if its text, voice, model or speed changed.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { UNITS, sentenceById, wordById, tokenText } from '../src/course/index.ts';
 import { PACK_STOPS } from '../src/course/packs.ts';
+import { allForms } from '../src/course/verbs.ts';
 
 const config = JSON.parse(readFileSync(new URL('./voice.config.json', import.meta.url), 'utf8'));
 const args = process.argv.slice(2);
 const dry = args.includes('--dry-run');
-const wanted = args.filter((a) => !a.startsWith('--'));
-if (!wanted.length) throw new Error('Say which units, for example: node scripts/make-audio.mjs 0 1');
+const verbs = args.includes('verbs');
+const wanted = args.filter((a) => !a.startsWith('--') && a !== 'verbs');
+if (!wanted.length && !verbs) throw new Error('Say which units, for example: node scripts/make-audio.mjs 0 1 (or verbs)');
 const units = wanted.includes('all') ? UNITS.filter((u) => u.stops.length) : wanted.map((n) => UNITS.find((u) => u.id === Number(n))).filter(Boolean);
 
 // Everything said aloud in these units: their sentences, and every word in them (not names).
@@ -32,6 +35,7 @@ const isName = (w) => /^[A-Z]/.test(w.pt) || w.en.startsWith('(');
 const jobs = [
   ...[...wordIds].map((id) => wordById[id]).filter((w) => !isName(w)).map((w) => ({ id: w.id, kind: 'w', text: wordText(w) })),
   ...[...sentenceIds].map((id) => ({ id, kind: 's', text: sentenceById[id].pt })),
+  ...(verbs ? allForms().map((f) => ({ id: f.id, kind: 'v', text: f.text })) : []),
 ];
 
 const manifestPath = 'audio/manifest.json';
@@ -41,7 +45,7 @@ const hashOf = (text) =>
 
 const todo = jobs.filter((j) => manifest[j.id]?.hash !== hashOf(j.text) || !existsSync(manifest[j.id].file));
 const chars = todo.reduce((n, j) => n + j.text.length, 0);
-console.log(`Units ${units.map((u) => u.id).join(', ')}: ${jobs.length} clips, ${todo.length} to make, about ${chars} characters.`);
+console.log(`${[units.length ? `Units ${units.map((u) => u.id).join(', ')}` : '', verbs ? 'verb forms' : ''].filter(Boolean).join(' + ')}: ${jobs.length} clips, ${todo.length} to make, about ${chars} characters.`);
 if (dry || !todo.length) process.exit(0);
 
 const key = process.env.ELEVENLABS_API_KEY;
@@ -99,6 +103,7 @@ async function speak(text) {
 
 mkdirSync('audio/w', { recursive: true });
 mkdirSync('audio/s', { recursive: true });
+mkdirSync('audio/v', { recursive: true });
 let done = 0;
 const queue = [...todo];
 async function worker() {

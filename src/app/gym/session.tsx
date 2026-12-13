@@ -13,7 +13,7 @@ import { Button, Muted, Screen } from '../../components/ui.tsx';
 import { Guarda, LessonGuarda } from '../../components/Guarda.tsx';
 import { Choice, PlayButtons, SentenceView, TileBuilder, adjectiveForms, meaningOptions } from '../../components/bica.tsx';
 import { colors, fonts, partColor, radius } from '../../theme/tokens.ts';
-import { conjQuestion, conjugate, PERSONS, reachedTenses, TENSES, type ConjQuestion, type Tense } from '../../course/verbs.ts';
+import { conjQuestion, conjugate, formClipId, PERSONS, reachedTenses, TENSES, type ConjQuestion, type Tense } from '../../course/verbs.ts';
 
 type Drill =
   | { item: GymItem; kind: 'meaning' }
@@ -143,7 +143,7 @@ export default function GymSession() {
               }
               options={d.q.options}
               answer={d.q.answer}
-              reveal={<PlayButtons text={d.q.answer} compact />}
+              reveal={<PlayButtons text={d.q.answer} clipId={formClipId(d.q.answer)} compact />}
               onDone={(ok) => answer(d, ok)}
             />
           ) : null}

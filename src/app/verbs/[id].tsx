@@ -2,9 +2,9 @@
 // with a speaker on each form.
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
-import { conjugate, PERSONS, TENSES, VERB_IDS } from '../../course/verbs.ts';
+import { conjugate, formClipId, PERSONS, TENSES, VERB_IDS } from '../../course/verbs.ts';
 import { useStore } from '../../engine/store.tsx';
-import { speak } from '../../audio/speak.ts';
+import { speak, speakAll } from '../../audio/speak.ts';
 import { BackHeader, Muted, Screen } from '../../components/ui.tsx';
 import { SpeakButton } from '../../components/bica.tsx';
 import { FormText, IRREG, VerbLegend } from '../../components/verbs.tsx';
@@ -72,10 +72,7 @@ export default function VerbScreen() {
       {TENSES.map((t) => {
         const reached = t.id === 'present' || !!state.stops[t.unlock];
         const rows = v.forms[t.id];
-        const all = rows
-          .map((f, p) => (f ? `${PERSONS[p].split(' / ')[0]} ${f.text}` : null))
-          .filter(Boolean)
-          .join(', ');
+        const all = rows.filter((f) => f !== null).map((f) => ({ text: f.text, clipId: formClipId(f.text) }));
         return (
           <View key={t.id} style={[sheet, !reached && { opacity: 0.75 }]}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -90,7 +87,7 @@ export default function VerbScreen() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Hear all ${t.name} forms`}
-                onPress={() => speak(all)}
+                onPress={() => speakAll(all)}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, minHeight: 36 }}
               >
                 <SpeakerIcon color={colors.accent} size={16} />
@@ -103,7 +100,7 @@ export default function VerbScreen() {
                   key={p}
                   accessibilityRole="button"
                   accessibilityLabel={`${PERSONS[p]}, ${f.text}`}
-                  onPress={() => speak(f.text)}
+                  onPress={() => speak(f.text, formClipId(f.text))}
                   style={({ pressed }) => ({
                     flexDirection: 'row',
                     alignItems: 'center',

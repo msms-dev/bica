@@ -93,4 +93,40 @@ export function speak(text: string, clipId?: string, slowRate?: number) {
   });
 }
 
+/**
+ * Says several short things one after another, such as all the forms of a verb in one tense.
+ * Uses the recorded clips when every item has one; otherwise the phone voice reads them all.
+ */
+export function speakAll(items: { text: string; clipId: string }[], slowRate?: number) {
+  stop();
+  ensureAudioMode();
+  if (!items.length) return;
+  const rate = slowRate ?? 1;
+  if (!items.every((it) => CLIPS[it.clipId])) {
+    const base = Platform.OS === 'ios' ? 0.42 : 0.75;
+    Speech.speak(items.map((it) => it.text).join(', '), { language: 'pt-PT', rate: base * rate });
+    return;
+  }
+  const playFrom = (n: number) => {
+    if (n >= items.length) return;
+    const player = createAudioPlayer(audioUrl(CLIPS[items[n].clipId]));
+    current = player;
+    player.addListener('playbackStatusUpdate', (status) => {
+      if (current !== player || !status.didJustFinish) return;
+      try {
+        player.remove();
+      } catch {
+        // already released
+      }
+      current = null;
+      setTimeout(() => {
+        if (current === null) playFrom(n + 1);
+      }, 250);
+    });
+    player.setPlaybackRate(rate, 'high');
+    player.play();
+  };
+  playFrom(0);
+}
+
 export const stopSpeaking = stop;

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { conjQuestion, conjugate, reachedTenses, VERB_IDS, TENSES, type Tense } from '../src/course/verbs.ts';
+import { allForms, conjQuestion, conjugate, formClipId, reachedTenses, VERB_IDS, TENSES, type Tense } from '../src/course/verbs.ts';
 
 const row = (id: string, tense: Tense) => conjugate(id).forms[tense].map((f) => f?.text ?? null);
 
@@ -88,4 +88,22 @@ test('conjugation questions have one right answer among different choices', () =
   }
   assert.deepEqual(reachedTenses({}), ['present']);
   assert.deepEqual(reachedTenses({ '9.1': 1, '8.1': 1 }), ['present', 'goingTo', 'past']);
+});
+
+test('each verb form has its own clip id, and accents keep look-alikes apart', () => {
+  assert.equal(formClipId('falámos'), 'v-fala1mos');
+  assert.notEqual(formClipId('falámos'), formClipId('falamos'));
+  assert.equal(formClipId('vou comer'), 'v-vou_comer');
+  assert.equal(formClipId('chamar-me-ia'), 'v-chamar-me-ia');
+  assert.notEqual(formClipId('têm'), formClipId('tem'));
+  assert.notEqual(formClipId('pôde'), formClipId('pode'));
+  const forms = allForms();
+  const byId = new Map<string, string>();
+  for (const f of forms) {
+    assert.match(f.id, /^v-[a-z0-9_-]+$/);
+    assert.ok(!byId.has(f.id) || byId.get(f.id) === f.text, `${f.id} clash`);
+    byId.set(f.id, f.text);
+  }
+  const texts = new Set(forms.map((f) => f.text));
+  assert.equal(texts.size, forms.length, 'no two ids for one spelling');
 });
