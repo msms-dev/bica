@@ -65,13 +65,14 @@ export default function RouteScreen() {
       <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginBottom: -6 }}>
         {due > 0 ? (
           <Pressable onPress={() => router.navigate('/gym')} accessibilityRole="button" accessibilityLabel={`Gym, ${due} ready`} style={[pill, { backgroundColor: colors.warnTint, borderColor: colors.warnTint }]}>
-            <GymIcon color={colors.warn} size={14} />
+            <GymIcon color={colors.warn} size={18} />
             <Text style={[pillText, { color: colors.warn }]}>{due}</Text>
           </Pressable>
         ) : null}
-        <View style={pill} accessibilityLabel={`${streak} day streak`}>
-          <FlameIcon color={colors.warn} />
-          <Text style={[pillText, { color: colors.warn }]}>{streak}</Text>
+        <View style={[pill, { paddingHorizontal: 12, paddingVertical: 7, gap: 6 }]} accessibilityLabel={`Daily streak, ${streak} day${streak === 1 ? '' : 's'}`}>
+          <FlameIcon color={colors.warn} size={20} />
+          <Text style={{ fontFamily: fonts.sansSemi, fontSize: 18, color: colors.warn }}>{streak}</Text>
+          <Text style={{ fontFamily: fonts.sansMedium, fontSize: 13, color: colors.inkSoft }}>Daily streak</Text>
         </View>
       </View>
 
