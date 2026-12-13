@@ -7,8 +7,8 @@ import { ALL_STOPS, sentenceById, stopById, wordById, wordsOfStop } from '../../
 import { useStore } from '../../engine/store.tsx';
 import { streakDays, XP } from '../../engine/learner.ts';
 import { Button, Muted, Screen } from '../../components/ui.tsx';
+import { Guarda, GuardaSays, LessonGuarda } from '../../components/Guarda.tsx';
 import { Choice, PartTag, PlayButtons, SentenceView, SpotPart, TileBuilder, WordCard, meaningOptions, quizzable } from '../../components/bica.tsx';
-import { GuardaSays } from '../../components/Guarda.tsx';
 import type { Concept, Part } from '../../course/types.ts';
 import { SayIt } from '../../components/SayIt.tsx';
 import { PACK_NAMES, packSwaps } from '../../course/packs.ts';
@@ -98,6 +98,7 @@ export default function StopScreen() {
         <View style={{ flex: 1, height: 10, borderRadius: 5, backgroundColor: colors.surfaceInset, overflow: 'hidden' }}>
           <View style={{ width: `${progress * 100}%`, height: 10, borderRadius: 5, backgroundColor: colors.tram }} />
         </View>
+        {step.kind !== 'done' ? <LessonGuarda /> : null}
       </View>
       {step.kind !== 'done' ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
@@ -204,14 +205,7 @@ export default function StopScreen() {
 
       {step.kind === 'done' ? (
         <View style={{ alignItems: 'center', gap: 14, paddingTop: 20 }}>
-          <Svg width={160} height={84} viewBox="0 0 160 84">
-            <Path d="M8 78H152" stroke={colors.border} strokeWidth={3} strokeLinecap="round" />
-            <Path d="M80 2v12" stroke={colors.accent} strokeWidth={2.5} />
-            <Path d="M36 14h88a10 10 0 0 1 10 10v36a10 10 0 0 1-10 10H36a10 10 0 0 1-10-10V24a10 10 0 0 1 10-10z" fill={colors.tram} />
-            <Path d="M26 50h108v8H26z" fill={colors.bg} />
-            <Path d="M36 22h20v20H36zM62 22h20v20H62zM88 22h20v20H88zM114 22h12v20h-12z" fill={colors.accent} />
-            <Path d="M50 72a6 6 0 1 0 0.01 0M110 72a6 6 0 1 0 0.01 0" fill={colors.ink} />
-          </Svg>
+          <Guarda size={130} mood="cheer" />
           <Text style={{ fontFamily: fonts.serif, fontSize: 32, color: colors.accent }}>Muito bem!</Text>
           <Muted>Stop {stop.id} reached · {stop.title}</Muted>
           <View style={{ flexDirection: 'row', gap: 10, alignSelf: 'stretch' }}>

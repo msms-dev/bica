@@ -10,6 +10,7 @@ import { tokenOffsets } from '../../course/offsets.ts';
 import { useStore } from '../../engine/store.tsx';
 import { gymQueue, type GymItem } from '../../engine/learner.ts';
 import { Button, Muted, Screen } from '../../components/ui.tsx';
+import { Guarda, LessonGuarda } from '../../components/Guarda.tsx';
 import { Choice, PlayButtons, SentenceView, TileBuilder, adjectiveForms, meaningOptions } from '../../components/bica.tsx';
 import { colors, fonts, radius } from '../../theme/tokens.ts';
 
@@ -93,6 +94,7 @@ export default function GymSession() {
         <View style={{ flex: 1, height: 10, borderRadius: 5, backgroundColor: colors.surfaceInset, overflow: 'hidden' }}>
           <View style={{ width: `${drills.length ? (i / drills.length) * 100 : 100}%`, height: 10, borderRadius: 5, backgroundColor: colors.warn }} />
         </View>
+        {!finished ? <LessonGuarda /> : null}
       </View>
 
       {!finished && d ? (
@@ -158,6 +160,7 @@ export default function GymSession() {
         </>
       ) : (
         <View style={{ alignItems: 'center', gap: 14, paddingTop: 30 }}>
+          <Guarda size={120} mood={drills.length ? 'cheer' : 'happy'} />
           <Text style={{ fontFamily: fonts.serif, fontSize: 32, color: colors.accent }}>{drills.length ? 'Treino feito!' : 'All caught up'}</Text>
           <Muted>{drills.length ? `${right} of ${drills.length} right · +${drills.length * 2} XP` : 'Nothing to practise right now.'}</Muted>
           <View style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 14, alignSelf: 'stretch' }}>

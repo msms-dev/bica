@@ -51,7 +51,17 @@ function buzz(kind: Sfx) {
   run.catch(() => {});
 }
 
+type Listener = (kind: Sfx) => void;
+const listeners = new Set<Listener>();
+
+/** Hear about answers as they happen (the Guarda-freio reacts to them). */
+export function onFeedback(fn: Listener): () => void {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
 export function feedback(kind: Sfx) {
+  for (const fn of listeners) fn(kind);
   if (!enabled) return;
   buzz(kind);
   sound(kind);
