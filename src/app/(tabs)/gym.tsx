@@ -1,4 +1,4 @@
-// Gym: daily practice built only from what you've learned on the line, fading words first.
+// Gym: daily practice built only from what you've learned on your Route, fading words first.
 import { Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { sentenceById, wordById } from '../../course/index.ts';
@@ -26,8 +26,8 @@ export default function GymScreen() {
       {empty ? (
         <View style={card}>
           <Text style={{ fontFamily: fonts.sansSemi, fontSize: 18, color: colors.ink }}>Nothing to practise yet</Text>
-          <Muted>Finish your first stop on the Line and its words and sentences come here.</Muted>
-          <Button label="Go to the Line" onPress={() => router.navigate('/')} />
+          <Muted>Finish your first stop on your Route and its words and sentences come here.</Muted>
+          <Button label="Go to my Route" onPress={() => router.navigate('/')} />
         </View>
       ) : (
         <View style={[card, { borderWidth: 2, borderColor: '#F0C9B6' }]}>

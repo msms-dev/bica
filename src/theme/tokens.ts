@@ -22,6 +22,8 @@ export const colors = {
   tramInk: '#4A3500',
   paperLine: 'rgba(29,78,137,0.09)',
   paperCurve: 'rgba(29,78,137,0.10)',
+  /** The dark stones of the calçada pattern, kept very faint. */
+  calcada: 'rgba(60,52,40,0.055)',
   good: '#2F7D46',
   goodTint: '#E5F2E8',
   warn: '#B34A22',

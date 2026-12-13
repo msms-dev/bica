@@ -35,14 +35,15 @@ test('every stop points at real sentences and words', () => {
     for (const id of [...stop.swaps, ...stop.build]) assert.ok(sentenceById[id], `${stop.id}: sentence ${id}`);
     for (const w of stop.focus) assert.ok(wordById[w], `${stop.id}: focus ${w}`);
     for (const l of stop.lines ?? []) assert.ok(sentenceById[l.sentence], `${stop.id}: line ${l.sentence}`);
-    assert.ok(stop.build.length > 0, `${stop.id} has nothing to build`);
+    assert.ok(stop.build.length > 0 || stop.concept, `${stop.id} has nothing to build`);
     assert.ok(stop.points.length > 0, `${stop.id} has no teaching points`);
   }
 });
 
-test("a stop's focus words all appear in its anchor sentence", () => {
+test("a stop's focus words all appear in its anchor sentence (or, for building blocks, an example)", () => {
   for (const stop of ALL_STOPS) {
-    const inAnchor = new Set(sentenceById[stop.anchor].tokens.map((t) => t.w));
+    const ids = [stop.anchor, ...(stop.concept?.spot ?? [])];
+    const inAnchor = new Set(ids.flatMap((id) => sentenceById[id].tokens.map((t) => t.w)));
     for (const w of stop.focus) assert.ok(inAnchor.has(w), `${stop.id}: ${w} is not in ${stop.anchor}`);
   }
 });
@@ -86,4 +87,18 @@ test('every theme sentence belongs to a real stop and is unique to its theme', a
     }
   }
   for (const s of packSentences) assert.ok(used.has(s.id), `${s.id} is not attached to a stop`);
+});
+
+test('building-block stops come first, one per kind of word, and every spot sentence has that kind of word', () => {
+  const blocks = ALL_STOPS.filter((s) => s.concept);
+  assert.deepEqual(blocks.map((s) => s.id), ['0.1', '0.2', '0.3', '0.4', '0.5']);
+  assert.equal(new Set(blocks.map((s) => s.concept!.part)).size, 5);
+  for (const stop of blocks) {
+    const c = stop.concept!;
+    assert.match(c.english, /\[[^\]]+\]/, `${stop.id}: english example marks a word`);
+    for (const id of [stop.anchor, ...c.spot]) {
+      assert.ok(sentenceById[id], `${stop.id}: ${id} exists`);
+      assert.ok(sentenceById[id].tokens.some((t) => wordById[t.w].part === c.part), `${stop.id}: ${id} has a ${c.part}`);
+    }
+  }
 });

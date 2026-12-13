@@ -1,5 +1,6 @@
 // Me: progress and settings.
 import { useState } from 'react';
+import { useRouter } from 'expo-router';
 import { Text, View } from 'react-native';
 import { ALL_STOPS } from '../../course/index.ts';
 import { useStore } from '../../engine/store.tsx';
@@ -12,6 +13,7 @@ import { colors, fonts, radius } from '../../theme/tokens.ts';
 import type { PackId } from '../../course/types.ts';
 
 export default function MeScreen() {
+  const router = useRouter();
   const { state, now, updateSettings, resetAll } = useStore();
   const [confirmReset, setConfirmReset] = useState(false);
   const [reminderNote, setReminderNote] = useState('');
@@ -27,6 +29,8 @@ export default function MeScreen() {
         <Stat label="Words" value={`${Object.keys(state.words).length}`} />
         <Stat label="Stops" value={`${Object.keys(state.stops).length}/${ALL_STOPS.length}`} />
       </View>
+
+      <Button kind="secondary" label="Replay the welcome tour" onPress={() => router.push('/tour')} />
 
       <View style={card}>
         <Text style={h}>Theme words</Text>

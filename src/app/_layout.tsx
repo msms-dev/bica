@@ -44,6 +44,7 @@ export default function RootLayout() {
             <Stack.Screen name="stop/[id]" options={{ gestureEnabled: false }} />
             <Stack.Screen name="unit/[id]" />
             <Stack.Screen name="gym/session" options={{ gestureEnabled: false }} />
+            <Stack.Screen name="tour" options={{ gestureEnabled: false, animation: 'fade' }} />
           </Stack>
           <KeyboardDoneBar />
         </StoreProvider>

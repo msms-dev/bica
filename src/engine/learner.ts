@@ -8,10 +8,12 @@ export type Settings = {
   /** Playback rate of the slow button. Clips are already recorded slowly (ElevenLabs speed 0.7). */
   slowRate: number;
   reminder: string;
+  /** When the welcome tour was last finished or skipped. */
+  tourSeen?: number;
 };
 
 export type LearnerState = {
-  v: 1;
+  v: 2;
   /** Stop id → when it was finished. */
   stops: Record<string, number>;
   /** Word id → memory. */
@@ -24,7 +26,7 @@ export type LearnerState = {
 };
 
 export const initialState: LearnerState = {
-  v: 1,
+  v: 2,
   stops: {},
   words: {},
   sentences: {},
@@ -34,12 +36,20 @@ export const initialState: LearnerState = {
 
 export const XP = { stop: 15, gymItem: 2 } as const;
 
+/** Version 2 added five building-block stops at the start of Unit 0, so the old 0.1-0.5 became 0.6-0.10. */
+const V2_STOPS: Record<string, string> = { '0.1': '0.6', '0.2': '0.7', '0.3': '0.8', '0.4': '0.9', '0.5': '0.10' };
+
 export function migrate(raw: unknown): LearnerState {
-  const s = (raw ?? {}) as Partial<LearnerState>;
+  const s = (raw ?? {}) as Partial<Omit<LearnerState, 'v'>> & { v?: number };
+  let stops = s.stops ?? {};
+  if ((s.v ?? 1) < 2) {
+    stops = Object.fromEntries(Object.entries(stops).map(([id, t]) => [V2_STOPS[id] ?? id, t]));
+  }
   return {
     ...initialState,
     ...s,
-    v: 1,
+    stops,
+    v: 2,
     settings: { ...initialState.settings, ...(s.settings ?? {}) },
   };
 }

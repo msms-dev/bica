@@ -43,3 +43,11 @@ test('old saved state picks up new settings', () => {
   assert.equal(s.settings.pack, 'travel');
   assert.equal(s.settings.slowRate, 0.75);
 });
+
+test('progress saved before the building-block stops moves to the renumbered stops', () => {
+  const s = migrate({ v: 1, stops: { '0.1': 5, '0.5': 6, '1.2': 7 } });
+  assert.deepEqual(s.stops, { '0.6': 5, '0.10': 6, '1.2': 7 });
+  assert.equal(s.v, 2);
+  const again = migrate(s);
+  assert.deepEqual(again.stops, s.stops, 'already-migrated progress is left alone');
+});

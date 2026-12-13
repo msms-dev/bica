@@ -14,7 +14,7 @@ export default function TabLayout() {
         sceneStyle: { backgroundColor: colors.bg },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Line', tabBarIcon: ({ color }) => <LineIcon color={String(color)} /> }} />
+      <Tabs.Screen name="index" options={{ title: 'Route', tabBarIcon: ({ color }) => <LineIcon color={String(color)} /> }} />
       <Tabs.Screen name="map" options={{ title: 'Map', tabBarIcon: ({ color }) => <MapIcon color={String(color)} /> }} />
       <Tabs.Screen name="gym" options={{ title: 'Gym', tabBarIcon: ({ color }) => <GymIcon color={String(color)} /> }} />
       <Tabs.Screen name="me" options={{ title: 'Me', tabBarIcon: ({ color }) => <MeIcon color={String(color)} /> }} />

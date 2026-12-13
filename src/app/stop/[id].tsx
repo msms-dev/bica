@@ -6,13 +6,17 @@ import { ALL_STOPS, sentenceById, stopById, wordById, wordsOfStop } from '../../
 import { useStore } from '../../engine/store.tsx';
 import { streakDays, XP } from '../../engine/learner.ts';
 import { Button, Muted, Screen } from '../../components/ui.tsx';
-import { Choice, PartTag, PlayButtons, SentenceView, TileBuilder, WordCard, meaningOptions, quizzable } from '../../components/bica.tsx';
+import { Choice, PartTag, PlayButtons, SentenceView, SpotPart, TileBuilder, WordCard, meaningOptions, quizzable } from '../../components/bica.tsx';
+import { GuardaSays } from '../../components/Guarda.tsx';
+import type { Concept, Part } from '../../course/types.ts';
 import { SayIt } from '../../components/SayIt.tsx';
 import { PACK_NAMES, packSwaps } from '../../course/packs.ts';
-import { colors, fonts, radius } from '../../theme/tokens.ts';
+import { colors, fonts, partColor, radius } from '../../theme/tokens.ts';
 import Svg, { Path } from 'react-native-svg';
 
 type Step =
+  | { kind: 'concept' }
+  | { kind: 'spot'; sentenceId: string }
   | { kind: 'sentence' }
   | { kind: 'word'; wordId: string; last: boolean }
   | { kind: 'build'; sentenceId: string }
@@ -20,7 +24,7 @@ type Step =
   | { kind: 'lock'; wordId: string }
   | { kind: 'done' };
 
-const STEP_NAMES: Record<Step['kind'], string> = { sentence: 'Sentence', word: 'Words', build: 'Build', say: 'Say', lock: 'Lock', done: 'Done' };
+const STEP_NAMES: Record<Step['kind'], string> = { concept: 'Idea', spot: 'Spot it', sentence: 'Sentence', word: 'Words', build: 'Build', say: 'Say', lock: 'Lock', done: 'Done' };
 
 export default function StopScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -40,6 +44,10 @@ export default function StopScreen() {
       .filter(quizzable)
       .slice(0, 3)
       .map((w) => ({ kind: 'lock' as const, wordId: w }));
+    if (stop.concept) {
+      const spots: Step[] = stop.concept.spot.map((sid) => ({ kind: 'spot' as const, sentenceId: sid }));
+      return [{ kind: 'concept' }, { kind: 'sentence' }, ...words, ...spots, ...locks, { kind: 'done' }];
+    }
     return [{ kind: 'sentence' }, ...words, ...builds, { kind: 'say' }, ...locks, { kind: 'done' }];
   }, [stop]);
 
@@ -64,11 +72,14 @@ export default function StopScreen() {
   const stopIndex = ALL_STOPS.findIndex((s) => s.id === stop.id);
   const following = ALL_STOPS[stopIndex + 1];
   const pool = Object.keys(wordById);
+  /** The anchor, or for building-block stops the first example that uses the word. */
+  const homeSentence = (wordId: string) =>
+    [anchor, ...(stop.concept?.spot ?? []).map((sid) => sentenceById[sid])].find((x) => x.tokens.some((t) => t.w === wordId)) ?? anchor;
 
   return (
     <Screen
       footer={
-        step.kind === 'sentence' || step.kind === 'word' || step.kind === 'say' ? (
+        step.kind === 'concept' || step.kind === 'sentence' || step.kind === 'word' || step.kind === 'say' ? (
           <Button label={step.kind === 'say' ? 'Continue' : 'Next'} onPress={advance} />
         ) : undefined
       }
@@ -96,6 +107,12 @@ export default function StopScreen() {
         </View>
       ) : null}
 
+      {step.kind === 'concept' && stop.concept ? <ConceptCard stopId={stop.id} concept={stop.concept} /> : null}
+
+      {step.kind === 'spot' && stop.concept ? (
+        <SpotPart key={step.sentenceId} sentence={sentenceById[step.sentenceId]} part={stop.concept.part} onDone={answered} />
+      ) : null}
+
       {step.kind === 'sentence' ? (
         <>
           <View style={{ gap: 4 }}>
@@ -103,14 +120,26 @@ export default function StopScreen() {
               STOP {stop.id} · {stop.title.toUpperCase()}
             </Text>
             <Text style={{ fontFamily: fonts.serif, fontSize: 24, color: colors.ink }}>
-              {stop.lines ? (stop.lines[0].speaker ? 'The conversation' : 'Read it through') : stop.adds === 'sounds' ? 'Listen first' : 'First, the whole sentence'}
+              {stop.lines
+                ? stop.lines[0].speaker
+                  ? 'The conversation'
+                  : 'Read it through'
+                : stop.concept
+                  ? `Now see it in a sentence`
+                  : stop.adds === 'sounds'
+                    ? 'Listen first'
+                    : 'First, the whole sentence'}
             </Text>
           </View>
           {stop.lines ? (
             <Conversation lines={stop.lines} />
           ) : (
             <View style={card}>
-              <SentenceView sentence={anchor} size={24} />
+              <SentenceView
+                sentence={anchor}
+                size={24}
+                highlight={stop.concept ? anchor.tokens.map((t, n) => (wordById[t.w].part === stop.concept!.part ? n : -1)).filter((n) => n >= 0) : undefined}
+              />
               <Text style={{ fontFamily: fonts.sans, fontSize: 16, color: colors.muted }}>{anchor.en}</Text>
               {anchor.formal ? <Muted>Polite form, for o senhor / a senhora.</Muted> : null}
               <PlayButtons text={anchor.pt} clipId={anchor.id} />
@@ -130,14 +159,22 @@ export default function StopScreen() {
 
       {step.kind === 'word' ? (
         <>
-          <View style={card}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Muted>Where it sits</Muted>
-              <PartTag part={wordById[step.wordId].part} />
-            </View>
-            <SentenceView sentence={anchor} highlight={anchor.tokens.findIndex((t) => t.w === step.wordId)} size={19} />
-          </View>
-          <WordCard wordId={step.wordId} form={anchor.tokens.find((t) => t.w === step.wordId)?.t} />
+          {(() => {
+            const home = homeSentence(step.wordId);
+            return (
+              <>
+                <View style={card}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                    <Muted>Where it sits</Muted>
+                    <PartTag part={wordById[step.wordId].part} />
+                  </View>
+                  <SentenceView sentence={home} highlight={home.tokens.findIndex((t) => t.w === step.wordId)} size={19} />
+                  {home.id !== anchor.id ? <Muted>{home.en}</Muted> : null}
+                </View>
+                <WordCard wordId={step.wordId} form={home.tokens.find((t) => t.w === step.wordId)?.t} />
+              </>
+            );
+          })()}
           {step.last && swaps.length ? <Swaps ids={swaps} themed={themed} theme={pack} /> : null}
         </>
       ) : null}
@@ -192,6 +229,60 @@ export default function StopScreen() {
         </View>
       ) : null}
     </Screen>
+  );
+}
+
+const PART_ORDER: Part[] = ['noun', 'verb', 'adjective', 'pronoun', 'little'];
+
+/** A building block explained in English first: what this kind of word does, with examples, in its colour. */
+function ConceptCard({ stopId, concept }: { stopId: string; concept: Concept }) {
+  const c = partColor[concept.part];
+  const pieces = concept.english.split(/(\[[^\]]+\])/).filter(Boolean);
+  return (
+    <>
+      <View style={{ gap: 4 }}>
+        <Text style={{ fontFamily: fonts.sansSemi, fontSize: 12, letterSpacing: 0.6, color: colors.accent }}>STOP {stopId} · BUILDING BLOCK</Text>
+        <Text style={{ fontFamily: fonts.serif, fontSize: 26, color: colors.ink }}>{concept.question}</Text>
+      </View>
+      <GuardaSays size={64}>
+        <Text style={{ fontFamily: fonts.sans, fontSize: 14, lineHeight: 20, color: colors.ink }}>
+          Every sentence is built from five kinds of word. Each has its own colour, and this one is{' '}
+          <Text style={{ fontFamily: fonts.sansSemi, color: c.ink }}>{c.label}</Text>.
+        </Text>
+      </GuardaSays>
+      <View style={{ ...card, borderColor: c.bar, borderWidth: 2 }}>
+        <View style={{ alignSelf: 'flex-start', backgroundColor: c.fill, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 6 }}>
+          <Text style={{ fontFamily: fonts.sansSemi, fontSize: 15, color: c.ink }}>{c.label}</Text>
+        </View>
+        <Text style={{ fontFamily: fonts.sans, fontSize: 17, lineHeight: 25, color: colors.ink }}>{concept.what}</Text>
+        <View style={{ backgroundColor: colors.surfaceInset, borderRadius: radius.md, padding: 12, gap: 6 }}>
+          <Muted>In English</Muted>
+          <Text style={{ fontFamily: fonts.serif, fontSize: 20, lineHeight: 32, color: colors.ink }}>
+            {pieces.map((p, n) =>
+              p.startsWith('[') ? (
+                <Text key={n} style={{ backgroundColor: c.fill, color: c.ink }}>
+                  {' '}
+                  {p.slice(1, -1)}{' '}
+                </Text>
+              ) : (
+                <Text key={n}>{p}</Text>
+              ),
+            )}
+          </Text>
+          <Text style={{ fontFamily: fonts.sans, fontSize: 14, color: colors.muted }}>More: {concept.examples.join(' · ')}</Text>
+        </View>
+      </View>
+      <View style={{ gap: 8 }}>
+        <Muted>The five kinds of word</Muted>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          {PART_ORDER.map((p) => (
+            <View key={p} style={{ opacity: p === concept.part ? 1 : 0.45, transform: [{ scale: p === concept.part ? 1.08 : 1 }] }}>
+              <PartTag part={p} />
+            </View>
+          ))}
+        </View>
+      </View>
+    </>
   );
 }
 

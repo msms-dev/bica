@@ -15,7 +15,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, type Href } from 'expo-router';
-import Svg, { Line, Path } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 import { colors, fonts, radius, space } from '../theme/tokens.ts';
 
 type TxtProps = { children?: React.ReactNode; style?: StyleProp<TextStyle>; numberOfLines?: number; selectable?: boolean };
@@ -88,19 +88,33 @@ function useKeyboardOpen(): boolean {
   return open;
 }
 
-/** Wide graph-paper squares and one faint rising curve, drawn behind a screen. It stays still while content scrolls. */
+/**
+ * Lisbon pavement: the "mar largo" wave pattern of the city's calçada, in faint stone tones,
+ * drawn behind a screen. It stays still while content scrolls.
+ */
 export function GridPaper() {
   const { width: w, height: h } = useWindowDimensions();
-  const step = 56;
-  const lines: React.ReactNode[] = [];
-  for (let x = step; x < w; x += step) lines.push(<Line key={'x' + x} x1={x} x2={x} y1={0} y2={h} stroke={colors.paperLine} strokeWidth={1} />);
-  for (let y = step; y < h; y += step) lines.push(<Line key={'y' + y} x1={0} x2={w} y1={y} y2={y} stroke={colors.paperLine} strokeWidth={1} />);
+  const L = 140; // wavelength
+  const A = 13; // wave height
+  const T = 20; // band thickness
+  const gap = 58; // distance between bands
+  const wave = (y: number, dir: 1 | -1) => {
+    const pts: string[] = [];
+    const xs: number[] = [];
+    for (let x = -20; x <= w + 20; x += 10) xs.push(x);
+    if (dir === -1) xs.reverse();
+    for (const x of xs) pts.push(`${x.toFixed(0)} ${(y + A * Math.sin((2 * Math.PI * x) / L)).toFixed(1)}`);
+    return pts;
+  };
+  const bands: React.ReactNode[] = [];
+  for (let y = 24, n = 0; y < h + gap; y += gap, n++) {
+    const top = wave(y, 1);
+    const bottom = wave(y + T, -1);
+    bands.push(<Path key={n} d={`M ${top.join(' L ')} L ${bottom.join(' L ')} Z`} fill={colors.calcada} />);
+  }
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <Svg width={w} height={h}>
-        {lines}
-        <Path d={`M ${-10} ${h * 0.86} C ${w * 0.3} ${h * 0.83}, ${w * 0.55} ${h * 0.7}, ${w + 10} ${h * 0.52}`} fill="none" stroke={colors.paperCurve} strokeWidth={2} />
-      </Svg>
+      <Svg width={w} height={h}>{bands}</Svg>
     </View>
   );
 }
@@ -116,7 +130,7 @@ export function Screen({
   footer?: React.ReactNode;
   scroll?: boolean;
   pad?: boolean;
-  /** Graph-paper background. Only the main screen of each tab uses it; pages you tap into stay plain so their own charts and videos don't clash with it. */
+  /** Calçada wave background. Only the main screen of each tab uses it; pages you tap into stay plain so their own charts and videos don't clash with it. */
   grid?: boolean;
 }) {
   const keyboardOpen = useKeyboardOpen();

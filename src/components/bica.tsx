@@ -50,7 +50,8 @@ export function SentenceView({
   onPressWord,
 }: {
   sentence: Sentence;
-  highlight?: number;
+  /** A token index, or several (every verb in the sentence, say). */
+  highlight?: number | number[];
   gloss?: boolean;
   size?: number;
   onPressWord?: (index: number) => void;
@@ -63,8 +64,9 @@ export function SentenceView({
       {sentence.tokens.map((t, i) => {
         const c = partColor[partOf(t.w)];
         const saying = spoken === i;
-        const dim = highlight !== undefined && highlight !== i && !saying;
-        const on = highlight === i || saying;
+        const lit = highlight === undefined ? false : Array.isArray(highlight) ? highlight.includes(i) : highlight === i;
+        const dim = highlight !== undefined && !lit && !saying;
+        const on = lit || saying;
         return (
           <Pressable
             key={i}
@@ -384,4 +386,70 @@ export function adjectiveForms(wordId: string): string[] | null {
   const mPl = w.plural ?? `${w.pt}s`;
   const fPl = `${w.feminine}s`;
   return [...new Set([w.pt, w.feminine, mPl, fPl])];
+}
+
+/**
+ * Spot the part: the sentence as plain grey words, and you tap the noun (or verb, ...).
+ * Once answered, the sentence shows in full colour so you can see every word's job.
+ */
+export function SpotPart({ sentence, part, onDone }: { sentence: Sentence; part: Part; onDone: (correct: boolean) => void }) {
+  const [picked, setPicked] = useState<number | null>(null);
+  const spans = useMemo(() => tokenOffsets(sentence), [sentence]);
+  const label = partColor[part].label;
+  const targets = sentence.tokens.map((t, i) => (partOf(t.w) === part ? i : -1)).filter((i) => i >= 0);
+  const right = picked !== null && targets.includes(picked);
+  const word = (i: number) => sentence.pt.slice(spans[i].start, spans[i].end);
+  return (
+    <View style={{ gap: 14 }}>
+      <Muted>Spot it</Muted>
+      <Text style={{ fontFamily: fonts.serif, fontSize: 24, color: colors.ink }}>
+        Tap {targets.length > 1 ? 'a' : 'the'} {label}
+      </Text>
+      <View style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: 16, gap: 12 }}>
+        {picked === null ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {sentence.tokens.map((t, i) => (
+              <Pressable
+                key={i}
+                accessibilityRole="button"
+                accessibilityLabel={word(i)}
+                onPress={() => setPicked(i)}
+                style={({ pressed }) => ({
+                  backgroundColor: pressed ? colors.accentTint : colors.surfaceInset,
+                  borderRadius: 8,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                  paddingHorizontal: 12,
+                  minHeight: 46,
+                  justifyContent: 'center',
+                })}
+              >
+                <Text style={{ fontFamily: fonts.serif, fontSize: 22, color: colors.ink }}>
+                  {t.hyphen ? '-' : ''}
+                  {word(i)}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : (
+          <SentenceView sentence={sentence} highlight={targets} size={22} />
+        )}
+        <Text style={{ fontFamily: fonts.sans, fontSize: 15, color: colors.muted }}>{sentence.en}</Text>
+        <PlayButtons text={sentence.pt} clipId={sentence.id} compact />
+      </View>
+      {picked !== null ? (
+        <View style={{ backgroundColor: right ? colors.goodTint : colors.badTint, borderRadius: radius.md, padding: 14, gap: 4 }}>
+          <Text style={{ fontFamily: fonts.sansSemi, fontSize: 16, color: right ? colors.good : colors.bad }}>
+            {right ? 'Yes!' : 'Not quite.'}
+          </Text>
+          <Text style={{ fontFamily: fonts.sans, fontSize: 15, lineHeight: 21, color: colors.ink }}>
+            {right
+              ? `${word(picked)} is a ${label}.`
+              : `${word(picked)} is a ${partColor[partOf(sentence.tokens[picked].w)].label}. The ${label} here: ${targets.map(word).join(', ')}.`}
+          </Text>
+        </View>
+      ) : null}
+      {picked !== null ? <Button label="Continue" onPress={() => onDone(right)} /> : null}
+    </View>
+  );
 }

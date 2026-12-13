@@ -64,6 +64,23 @@ export type Stop = {
   points: string[];
   /** A conversation or short text, line by line, shown instead of a single sentence. */
   lines?: { speaker: string; sentence: string }[];
+  /** A building-block stop: what one kind of word is, before any whole sentence is built. */
+  concept?: Concept;
+};
+
+/** The idea behind one kind of word, explained in English first. */
+export type Concept = {
+  part: Part;
+  /** "What is a noun?" */
+  question: string;
+  /** One or two plain sentences on what this kind of word does. */
+  what: string;
+  /** An English sentence with the words of this kind marked by [brackets]. */
+  english: string;
+  /** More English examples of this kind of word. */
+  examples: string[];
+  /** Sentences to find this kind of word in (spot the noun). */
+  spot: string[];
 };
 
 export type Unit = {
