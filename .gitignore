@@ -42,5 +42,5 @@ yarn-error.*
 video/out/
 
 # Bica audio (generated, hosted on R2)
-audio/
-audio-test/
+/audio/
+/audio-test/
