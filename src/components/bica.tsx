@@ -1,6 +1,7 @@
 // Bica's learning components: coloured sentences, word cards, audio buttons, tile building and quick questions.
 import React, { useMemo, useState } from 'react';
 import { Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useRouter } from 'expo-router';
 import { speak } from '../audio/speak.ts';
 import { useSpokenWord } from '../audio/spoken.ts';
 import { answerFeedback, feedback } from '../audio/sfx.ts';
@@ -162,6 +163,7 @@ export function SpeakButton({ text, clipId }: { text: string; clipId?: string })
 
 /** The big card for one word: its kind, gender, meaning and sound. */
 export function WordCard({ wordId, form }: { wordId: string; form?: string }) {
+  const router = useRouter();
   const w = wordById[wordId];
   if (!w) return null;
   const c = partColor[w.part];
@@ -190,6 +192,15 @@ export function WordCard({ wordId, form }: { wordId: string; form?: string }) {
         </Muted>
       ) : null}
       <PlayButtons text={head} clipId={w.id} compact />
+      {w.part === 'verb' ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push({ pathname: '/verbs/[id]', params: { id: w.id } })}
+          style={{ minHeight: 40, justifyContent: 'center', paddingHorizontal: 12 }}
+        >
+          <Text style={{ fontFamily: fonts.sansSemi, fontSize: 14, color: partColor.verb.ink }}>See all its forms ›</Text>
+        </Pressable>
+      ) : null}
       {w.note ? (
         <View style={{ backgroundColor: colors.accentTint, borderRadius: radius.sm, padding: 12, alignSelf: 'stretch' }}>
           <Text style={{ fontFamily: fonts.sans, fontSize: 14, lineHeight: 20, color: colors.ink }}>{w.note}</Text>

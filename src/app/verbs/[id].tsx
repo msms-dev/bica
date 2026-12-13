@@ -1,0 +1,142 @@
+// One verb's cheat sheet: every person in every tense, endings in orange, irregular forms in red,
+// with a speaker on each form.
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
+import { conjugate, PERSONS, TENSES, VERB_IDS } from '../../course/verbs.ts';
+import { useStore } from '../../engine/store.tsx';
+import { speak } from '../../audio/speak.ts';
+import { BackHeader, Muted, Screen } from '../../components/ui.tsx';
+import { SpeakButton } from '../../components/bica.tsx';
+import { FormText, IRREG, VerbLegend } from '../../components/verbs.tsx';
+import { SpeakerIcon } from '../../components/icons.tsx';
+import { colors, fonts, partColor, radius } from '../../theme/tokens.ts';
+
+export default function VerbScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { state } = useStore();
+  const v = conjugate(VERB_IDS.includes(id) ? id : VERB_IDS[0]);
+  const c = partColor.verb;
+
+  return (
+    <Screen>
+      <BackHeader crumb="Verb cheat sheet" />
+      <View style={{ gap: 6 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          <Text style={{ fontFamily: fonts.serif, fontSize: 38, color: colors.ink }}>{v.infinitive}</Text>
+          <SpeakButton text={v.infinitive} clipId={v.id} />
+        </View>
+        <Text style={{ fontFamily: fonts.sans, fontSize: 16, color: colors.inkSoft }}>{v.en}</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          <Badge bg={c.fill} ink={c.ink} label={`-${v.group} verb`} />
+          {v.irregular ? <Badge bg={colors.badTint} ink={IRREG} label="irregular" /> : <Badge bg={colors.goodTint} ink={colors.good} label="regular" />}
+          {v.reflexive ? <Badge bg={partColor.pronoun.fill} ink={partColor.pronoun.ink} label="with se" /> : null}
+        </View>
+      </View>
+
+      {v.note ? (
+        <View style={{ backgroundColor: colors.accentTint, borderRadius: radius.md, padding: 12 }}>
+          <Text style={{ fontFamily: fonts.sans, fontSize: 14, lineHeight: 20, color: colors.ink }}>{v.note}</Text>
+        </View>
+      ) : null}
+
+      <VerbLegend />
+
+      <View style={sheet}>
+        <Text style={{ fontFamily: fonts.sansSemi, fontSize: 12, letterSpacing: 0.6, color: colors.accent }}>AT A GLANCE</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+          <View style={{ flexDirection: 'row', gap: 14 }}>
+            <View style={{ gap: 6 }}>
+              <Text style={glanceHead}> </Text>
+              {(v.impersonal ? ['it'] : ['eu', 'tu', 'ele', 'nós', 'eles']).map((p) => (
+                <Text key={p} style={glancePerson}>
+                  {p}
+                </Text>
+              ))}
+            </View>
+            {TENSES.map((t) => (
+              <View key={t.id} style={{ gap: 6, opacity: state.stops[t.unlock] || t.id === 'present' ? 1 : 0.55 }}>
+                <Text style={glanceHead}>{t.name}</Text>
+                {v.forms[t.id].map((f, p) =>
+                  f ? (
+                    <View key={p} style={{ height: 22, justifyContent: 'center' }}>
+                      <FormText form={f} size={15} />
+                    </View>
+                  ) : null,
+                )}
+              </View>
+            ))}
+          </View>
+        </ScrollView>
+      </View>
+
+      {TENSES.map((t) => {
+        const reached = t.id === 'present' || !!state.stops[t.unlock];
+        const rows = v.forms[t.id];
+        const all = rows
+          .map((f, p) => (f ? `${PERSONS[p].split(' / ')[0]} ${f.text}` : null))
+          .filter(Boolean)
+          .join(', ');
+        return (
+          <View key={t.id} style={[sheet, !reached && { opacity: 0.75 }]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontFamily: fonts.sansSemi, fontSize: 16, color: colors.ink }}>
+                  {t.name} <Text style={{ fontFamily: fonts.sans, fontSize: 13, color: colors.muted }}>· {t.pt}</Text>
+                </Text>
+                <Text style={{ fontFamily: fonts.sansSemi, fontSize: 11, color: reached ? colors.good : colors.muted }}>
+                  {reached ? `UNIT ${t.unit} ✓` : `COMING IN UNIT ${t.unit}`}
+                </Text>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Hear all ${t.name} forms`}
+                onPress={() => speak(all)}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, minHeight: 36 }}
+              >
+                <SpeakerIcon color={colors.accent} size={16} />
+                <Text style={{ fontFamily: fonts.sansSemi, fontSize: 13, color: colors.accent }}>Hear all</Text>
+              </Pressable>
+            </View>
+            {rows.map((f, p) =>
+              f ? (
+                <Pressable
+                  key={p}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${PERSONS[p]}, ${f.text}`}
+                  onPress={() => speak(f.text)}
+                  style={({ pressed }) => ({
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    minHeight: 40,
+                    borderTopWidth: 1,
+                    borderTopColor: colors.surfaceInset,
+                    backgroundColor: pressed ? colors.accentTint : 'transparent',
+                  })}
+                >
+                  <Text style={{ width: 128, fontFamily: fonts.sansMedium, fontSize: 13, color: colors.muted }}>{v.impersonal ? 'it' : PERSONS[p]}</Text>
+                  <View style={{ flex: 1 }}>
+                    <FormText form={f} size={18} />
+                  </View>
+                  <SpeakerIcon color={colors.border} size={16} />
+                </Pressable>
+              ) : null,
+            )}
+            <Muted>{t.note}</Muted>
+          </View>
+        );
+      })}
+    </Screen>
+  );
+}
+
+function Badge({ bg, ink, label }: { bg: string; ink: string; label: string }) {
+  return (
+    <View style={{ backgroundColor: bg, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 }}>
+      <Text style={{ fontFamily: fonts.sansSemi, fontSize: 12, color: ink }}>{label}</Text>
+    </View>
+  );
+}
+
+const sheet = { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, paddingHorizontal: 14, paddingVertical: 12, gap: 6 } as const;
+const glanceHead = { fontFamily: fonts.sansSemi, fontSize: 12, color: colors.muted, height: 18 } as const;
+const glancePerson = { fontFamily: fonts.sansMedium, fontSize: 13, color: colors.muted, height: 22, lineHeight: 22 } as const;

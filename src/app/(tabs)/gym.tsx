@@ -1,12 +1,13 @@
 // Gym: daily practice built only from what you've learned on your Route, fading words first.
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { sentenceById, wordById } from '../../course/index.ts';
 import { useStore } from '../../engine/store.tsx';
 import { dueCount, gymQueue } from '../../engine/learner.ts';
 import { Bar, Button, Muted, Screen } from '../../components/ui.tsx';
 import { SpeakButton } from '../../components/bica.tsx';
-import { colors, fonts, radius } from '../../theme/tokens.ts';
+import { colors, fonts, partColor, radius } from '../../theme/tokens.ts';
+import { ChevronIcon } from '../../components/icons.tsx';
 
 export default function GymScreen() {
   const router = useRouter();
@@ -50,8 +51,23 @@ export default function GymScreen() {
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <Drill title="Listen only" detail="What does it mean?" />
         <Drill title="Fix the ending" detail="fria or frio?" />
-        <Drill title="Meaning" detail="Word to English" />
+        <Drill title="Verb forms" detail="tu + comer = ?" />
       </View>
+
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push('/verbs')}
+        style={({ pressed }) => [card, { flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.7 : 1 }]}
+      >
+        <View style={{ width: 44, height: 44, borderRadius: 10, backgroundColor: partColor.verb.fill, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ fontFamily: fonts.serif, fontSize: 18, color: partColor.verb.ink }}>-ar</Text>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontFamily: fonts.sansSemi, fontSize: 16, color: colors.ink }}>Verb cheat sheet</Text>
+          <Muted>Every verb, every form, with the endings in colour.</Muted>
+        </View>
+        <ChevronIcon color={colors.muted} />
+      </Pressable>
       <Muted>Say it joins the Gym when Bica has its own app build.</Muted>
 
       {words.length ? (

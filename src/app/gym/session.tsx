@@ -12,7 +12,8 @@ import { gymQueue, type GymItem } from '../../engine/learner.ts';
 import { Button, Muted, Screen } from '../../components/ui.tsx';
 import { Guarda, LessonGuarda } from '../../components/Guarda.tsx';
 import { Choice, PlayButtons, SentenceView, TileBuilder, adjectiveForms, meaningOptions } from '../../components/bica.tsx';
-import { colors, fonts, radius } from '../../theme/tokens.ts';
+import { colors, fonts, partColor, radius } from '../../theme/tokens.ts';
+import { conjQuestion, conjugate, PERSONS, reachedTenses, TENSES, type ConjQuestion, type Tense } from '../../course/verbs.ts';
 
 type Drill =
   | { item: GymItem; kind: 'meaning' }
@@ -20,7 +21,8 @@ type Drill =
   | { item: GymItem; kind: 'listen' }
   | { item: GymItem; kind: 'build' }
   | { item: GymItem; kind: 'hear' }
-  | { item: GymItem; kind: 'agree'; token: number; forms: string[] };
+  | { item: GymItem; kind: 'agree'; token: number; forms: string[] }
+  | { item: GymItem; kind: 'conj'; q: ConjQuestion };
 
 /** The first describing word in a sentence whose ending can change, for "fix the ending". */
 function agreeTarget(sentenceId: string): { token: number; forms: string[] } | null {
@@ -32,7 +34,7 @@ function agreeTarget(sentenceId: string): { token: number; forms: string[] } | n
   return null;
 }
 
-function drillFor(item: GymItem, n: number): Drill {
+function drillFor(item: GymItem, n: number, tenses: Tense[]): Drill {
   if (item.kind === 'sentence') {
     const agree = agreeTarget(item.id);
     const turn = n % 4;
@@ -41,6 +43,11 @@ function drillFor(item: GymItem, n: number): Drill {
     return { item, kind: turn === 1 ? 'build' : 'listen' };
   }
   const w = wordById[item.id];
+  if (w?.part === 'verb' && n % 3 !== 0) {
+    const seed = [...item.id].reduce((a, c) => a + c.charCodeAt(0), 0) + n * 7 + new Date().getDate();
+    const q = conjQuestion(item.id, tenses, seed);
+    if (q) return { item, kind: 'conj', q };
+  }
   if (w?.gender && n % 2 === 0) return { item, kind: 'gender' };
   return { item, kind: 'meaning' };
 }
@@ -66,7 +73,10 @@ export default function GymSession() {
   const router = useRouter();
   const { state, now, rate } = useStore();
   // Fixed for the whole session, even as ratings change the queue.
-  const drills = useMemo(() => gymQueue(state, now, 10).map(drillFor), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const drills = useMemo(() => {
+    const tenses = reachedTenses(state.stops);
+    return gymQueue(state, now, 10).map((item, n) => drillFor(item, n, tenses));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [i, setI] = useState(0);
   const [right, setRight] = useState(0);
   const pool = Object.keys(state.words).length >= 4 ? Object.keys(state.words) : Object.keys(wordById);
@@ -112,6 +122,28 @@ export default function GymSession() {
               speakText={wordById[d.item.id].pt}
               options={meaningOptions(d.item.id, pool)}
               answer={wordById[d.item.id].en}
+              onDone={(ok) => answer(d, ok)}
+            />
+          ) : null}
+          {d.kind === 'conj' ? (
+            <Choice
+              key={i}
+              sub={`Verb forms · ${TENSES.find((t) => t.id === d.q.tense)!.name.toLowerCase()} · ${wordById[d.item.id].en}`}
+              prompt=""
+              header={
+                <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                  <View style={{ backgroundColor: partColor.pronoun.fill, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 }}>
+                    <Text style={{ fontFamily: fonts.serif, fontSize: 24, color: partColor.pronoun.ink }}>{conjugate(d.item.id).impersonal ? 'it' : PERSONS[d.q.person]}</Text>
+                  </View>
+                  <Text style={{ fontFamily: fonts.sans, fontSize: 22, color: colors.muted }}>+</Text>
+                  <View style={{ backgroundColor: partColor.verb.fill, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 }}>
+                    <Text style={{ fontFamily: fonts.serif, fontSize: 24, color: partColor.verb.ink }}>{wordById[d.item.id].pt}</Text>
+                  </View>
+                </View>
+              }
+              options={d.q.options}
+              answer={d.q.answer}
+              reveal={<PlayButtons text={d.q.answer} compact />}
               onDone={(ok) => answer(d, ok)}
             />
           ) : null}
