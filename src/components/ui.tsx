@@ -10,7 +10,6 @@ import {
   type ViewStyle,
   Keyboard,
   Platform,
-  InputAccessoryView,
   useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -57,23 +56,6 @@ export const Label = ({ children, style, color }: TxtProps & { color?: string })
     {children}
   </Text>
 );
-
-/** Shared id for the iOS "Done" bar above the keyboard (rendered once in the root layout). */
-export const KEYBOARD_DONE_ID = 'bw-keyboard-done';
-
-/** iOS keyboards for numbers and multi-line text have no way to close; this adds a Done bar. */
-export function KeyboardDoneBar() {
-  if (Platform.OS !== 'ios') return null;
-  return (
-    <InputAccessoryView nativeID={KEYBOARD_DONE_ID} backgroundColor={colors.surface}>
-      <View style={{ flexDirection: 'row', justifyContent: 'flex-end', borderTopWidth: 1, borderTopColor: colors.border, paddingHorizontal: 12 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Close keyboard" onPress={() => Keyboard.dismiss()} style={{ minHeight: 44, minWidth: 64, alignItems: 'flex-end', justifyContent: 'center' }}>
-          <Text style={{ color: colors.accent, fontFamily: fonts.sansSemi, fontSize: 16 }}>Done</Text>
-        </Pressable>
-      </View>
-    </InputAccessoryView>
-  );
-}
 
 function useKeyboardOpen(): boolean {
   const [open, setOpen] = useState(false);

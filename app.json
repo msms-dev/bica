@@ -53,7 +53,8 @@
           "microphonePermission": "Bica uses the microphone so you can practise saying Portuguese sentences.",
           "speechRecognitionPermission": "Bica checks your spoken Portuguese with speech recognition."
         }
-      ]
+      ],
+      "expo-status-bar"
     ],
     "scheme": "bica",
     "backgroundColor": "#FBFAF7",
