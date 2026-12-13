@@ -1,10 +1,12 @@
 // One verb's cheat sheet: every person in every tense, endings in orange, irregular forms in red,
 // with a speaker on each form.
+import { useEffect } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { conjugate, formClipId, PERSONS, TENSES, VERB_IDS } from '../../course/verbs.ts';
 import { useStore } from '../../engine/store.tsx';
 import { speak, speakAll } from '../../audio/speak.ts';
+import { prefetch } from '../../audio/cache.ts';
 import { BackHeader, Muted, Screen } from '../../components/ui.tsx';
 import { SpeakButton } from '../../components/bica.tsx';
 import { FormText, IRREG, VerbLegend } from '../../components/verbs.tsx';
@@ -16,6 +18,10 @@ export default function VerbScreen() {
   const { state } = useStore();
   const v = conjugate(VERB_IDS.includes(id) ? id : VERB_IDS[0]);
   const c = partColor.verb;
+  useEffect(() => {
+    const v2 = conjugate(VERB_IDS.includes(id) ? id : VERB_IDS[0]);
+    prefetch([v2.id, ...TENSES.flatMap((t) => v2.forms[t.id].map((f) => (f ? formClipId(f.text) : undefined)))]);
+  }, [id]);
 
   return (
     <Screen>

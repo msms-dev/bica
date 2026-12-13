@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ALL_STOPS, UNITS, stopById, unitById } from '../../course/index.ts';
+import { ALL_STOPS, UNITS, sentenceById, stopById, unitById } from '../../course/index.ts';
+import { prefetch, stopClipIds } from '../../audio/cache.ts';
 import { useStore } from '../../engine/store.tsx';
 import { dueCount, nextStop, streakDays, xpToday } from '../../engine/learner.ts';
 import { Muted, Screen } from '../../components/ui.tsx';
@@ -23,6 +24,13 @@ export default function RouteScreen() {
   const { state, now, ready } = useStore();
   const [selected, setSelected] = useState<string | null>(null);
   const next = nextStop(state, ALL_STOPS);
+
+  // Get the next stop's voice clips onto the phone ahead of time.
+  const nextId = next?.id;
+  useEffect(() => {
+    const st = nextId ? stopById[nextId] : null;
+    if (st) prefetch(stopClipIds(st, [], (sid) => sentenceById[sid]?.tokens.map((t) => t.w) ?? []));
+  }, [nextId]);
 
   // First open: the welcome tour.
   const needsTour = ready && !state.settings.tourSeen;

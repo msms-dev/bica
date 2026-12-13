@@ -26,7 +26,7 @@ export function setFeedbackEnabled(on: boolean) {
 
 function sound(kind: Sfx) {
   try {
-    ensureAudioMode();
+    void ensureAudioMode();
     let p = players[kind];
     if (!p) {
       p = createAudioPlayer(SOURCES[kind]);

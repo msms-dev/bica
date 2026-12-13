@@ -1,10 +1,11 @@
 // Bica's learning components: coloured sentences, word cards, audio buttons, tile building and quick questions.
 import React, { useMemo, useState } from 'react';
-import { Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useRouter } from 'expo-router';
 import { speak } from '../audio/speak.ts';
 import { useSpokenWord } from '../audio/spoken.ts';
 import { answerFeedback, feedback } from '../audio/sfx.ts';
+import { useClipLoading } from '../audio/cache.ts';
 import { useStore } from '../engine/store.tsx';
 import { tokenText, wordById, type Sentence } from '../course/index.ts';
 import type { Part } from '../course/types.ts';
@@ -106,6 +107,7 @@ export function SentenceView({
 /** Hear it and Slow buttons for a piece of Portuguese. */
 export function PlayButtons({ text, clipId, compact }: { text: string; clipId?: string; compact?: boolean }) {
   const { state } = useStore();
+  const loading = useClipLoading(clipId);
   return (
     <View style={{ flexDirection: 'row', gap: 10 }}>
       <Pressable
@@ -123,7 +125,7 @@ export function PlayButtons({ text, clipId, compact }: { text: string; clipId?: 
           opacity: pressed ? 0.85 : 1,
         })}
       >
-        <SpeakerIcon color={colors.onAccent} />
+        {loading ? <ActivityIndicator size="small" color={colors.onAccent} /> : <SpeakerIcon color={colors.onAccent} />}
         <Text style={{ fontFamily: fonts.sansSemi, fontSize: 15, color: colors.onAccent }}>Hear it</Text>
       </Pressable>
       <Pressable
@@ -149,6 +151,7 @@ export function PlayButtons({ text, clipId, compact }: { text: string; clipId?: 
 
 /** A small round speaker button. */
 export function SpeakButton({ text, clipId }: { text: string; clipId?: string }) {
+  const loading = useClipLoading(clipId);
   return (
     <Pressable
       accessibilityRole="button"
@@ -156,7 +159,7 @@ export function SpeakButton({ text, clipId }: { text: string; clipId?: string })
       onPress={() => speak(text, clipId)}
       style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' }}
     >
-      <SpeakerIcon color={colors.accent} />
+      {loading ? <ActivityIndicator size="small" color={colors.accent} /> : <SpeakerIcon color={colors.accent} />}
     </Pressable>
   );
 }

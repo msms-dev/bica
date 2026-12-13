@@ -6,27 +6,33 @@
 import { Platform } from 'react-native';
 import * as Speech from 'expo-speech';
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
-import { audioUrl } from '../content/audioConfig.ts';
 import { CLIPS } from '../content/clips.ts';
 import { TIMINGS } from '../content/timings.ts';
 import { sentenceById } from '../course/index.ts';
 import { tokenAtChar, tokenAtTime, tokenOffsets } from '../course/offsets.ts';
 import { setSpoken } from './spoken.ts';
+import { cachedUri, localClip, prefetch, setLoadingClip } from './cache.ts';
 
 let current: AudioPlayer | null = null;
-let modeSet = false;
+let mode: Promise<void> | null = null;
+/** Bumped on every new request, so a slow download can't start playing over a newer tap. */
+let request = 0;
 
 // iPhones mute app audio when the side switch is on silent unless the app opts out. A language
-// app should always be heard, so ask once before the first sound.
-export function ensureAudioMode() {
-  if (modeSet) return;
-  modeSet = true;
-  setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'duckOthers' }).catch(() => {
-    modeSet = false;
-  });
+// app should always be heard, so ask once, and wait for it before the first sound (otherwise the
+// very first tap can be silent).
+export function ensureAudioMode(): Promise<void> {
+  if (!mode) {
+    mode = setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'duckOthers' }).catch(() => {
+      mode = null;
+    });
+  }
+  return mode;
 }
 
 function stop() {
+  request++;
+  setLoadingClip(null);
   Speech.stop();
   if (current) {
     try {
@@ -43,15 +49,23 @@ function stop() {
 /**
  * Says `text` aloud. `clipId` is the word or sentence id; `slowRate` (e.g. 0.75) slows playback.
  */
-export function speak(text: string, clipId?: string, slowRate?: number) {
+export async function speak(text: string, clipId?: string, slowRate?: number) {
   stop();
-  ensureAudioMode();
+  const mine = request;
   const rate = slowRate ?? 1;
   const sentence = clipId ? sentenceById[clipId] : undefined;
   const path = clipId ? CLIPS[clipId] : undefined;
 
-  if (path) {
-    const player = createAudioPlayer(audioUrl(path), { updateInterval: 50 });
+  if (path && clipId) {
+    let uri = cachedUri(clipId);
+    if (!uri) {
+      setLoadingClip(clipId);
+      uri = await localClip(clipId);
+      if (mine === request) setLoadingClip(null);
+    }
+    await ensureAudioMode();
+    if (mine !== request || !uri) return;
+    const player = createAudioPlayer(uri, { updateInterval: 50 });
     current = player;
     const timed = sentence ? TIMINGS[sentence.id] : undefined;
     const spans = sentence ? tokenOffsets(sentence) : null;
@@ -69,14 +83,11 @@ export function speak(text: string, clipId?: string, slowRate?: number) {
     });
     player.setPlaybackRate(rate, 'high');
     player.play();
-    if (__DEV__) {
-      player.addListener('playbackStatusUpdate', (st) => {
-        if ((st as { error?: unknown }).error) console.warn('Bica audio error', path, (st as { error?: unknown }).error);
-      });
-    }
     return;
   }
 
+  await ensureAudioMode();
+  if (mine !== request) return;
   // Phone voice: 1 is normal speed. Bica's recorded clips are slow (0.7), so the stand-in is slowed to match.
   const base = Platform.OS === 'ios' ? 0.42 : 0.75;
   const spans = sentence ? tokenOffsets(sentence) : null;
@@ -97,19 +108,24 @@ export function speak(text: string, clipId?: string, slowRate?: number) {
  * Says several short things one after another, such as all the forms of a verb in one tense.
  * Uses the recorded clips when every item has one; otherwise the phone voice reads them all.
  */
-export function speakAll(items: { text: string; clipId: string }[], slowRate?: number) {
+export async function speakAll(items: { text: string; clipId: string }[], slowRate?: number) {
   stop();
-  ensureAudioMode();
+  const mine = request;
   if (!items.length) return;
+  await ensureAudioMode();
+  if (mine !== request) return;
   const rate = slowRate ?? 1;
   if (!items.every((it) => CLIPS[it.clipId])) {
     const base = Platform.OS === 'ios' ? 0.42 : 0.75;
     Speech.speak(items.map((it) => it.text).join(', '), { language: 'pt-PT', rate: base * rate });
     return;
   }
-  const playFrom = (n: number) => {
-    if (n >= items.length) return;
-    const player = createAudioPlayer(audioUrl(CLIPS[items[n].clipId]));
+  prefetch(items.map((it) => it.clipId));
+  const playFrom = async (n: number) => {
+    if (n >= items.length || mine !== request) return;
+    const uri = await localClip(items[n].clipId);
+    if (mine !== request || !uri) return;
+    const player = createAudioPlayer(uri);
     current = player;
     player.addListener('playbackStatusUpdate', (status) => {
       if (current !== player || !status.didJustFinish) return;
@@ -120,13 +136,13 @@ export function speakAll(items: { text: string; clipId: string }[], slowRate?: n
       }
       current = null;
       setTimeout(() => {
-        if (current === null) playFrom(n + 1);
+        if (current === null) void playFrom(n + 1);
       }, 250);
     });
     player.setPlaybackRate(rate, 'high');
     player.play();
   };
-  playFrom(0);
+  void playFrom(0);
 }
 
 export const stopSpeaking = stop;

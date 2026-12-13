@@ -125,4 +125,4 @@ async function worker() {
   }
 }
 await Promise.all([worker(), worker(), worker()]);
-console.log('Done. Listen in Finder (open audio), then upload with: node scripts/upload-audio.mjs');
+console.log('Done. Trim the breaths, then upload: node scripts/trim-audio.mjs && node scripts/upload-audio.mjs');

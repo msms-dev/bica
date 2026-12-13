@@ -2,6 +2,7 @@
 // wrong ones bring it back soon.
 import { useEffect, useMemo, useState } from 'react';
 import { feedback } from '../../audio/sfx.ts';
+import { prefetch } from '../../audio/cache.ts';
 import { Pressable, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
@@ -89,6 +90,13 @@ export default function GymSession() {
 
   const d = drills[i];
   const finished = i >= drills.length;
+  useEffect(() => {
+    prefetch(
+      drills.flatMap((d) =>
+        d.kind === 'conj' ? [formClipId(d.q.answer)] : d.item.kind === 'sentence' ? [d.item.id, ...(sentenceById[d.item.id]?.tokens.map((t) => t.w) ?? [])] : [d.item.id],
+      ),
+    );
+  }, [drills]);
   useEffect(() => {
     if (finished && drills.length) feedback('done');
   }, [finished, drills.length]);
