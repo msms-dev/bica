@@ -3,6 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { speak } from '../audio/speak.ts';
 import { useSpokenWord } from '../audio/spoken.ts';
+import { answerFeedback, feedback } from '../audio/sfx.ts';
 import { useStore } from '../engine/store.tsx';
 import { tokenText, wordById, type Sentence } from '../course/index.ts';
 import type { Part } from '../course/types.ts';
@@ -238,6 +239,7 @@ export function TileBuilder({
   const check = () => {
     const ok = answer.join(' ').toLowerCase() === target.join(' ').toLowerCase();
     setChecked(ok);
+    answerFeedback(ok);
     if (ok) speak(sentence.pt, sentence.id);
   };
 
@@ -268,7 +270,10 @@ export function TileBuilder({
             <Pressable
               key={k}
               disabled={used || checked !== null}
-              onPress={() => setPicked([...picked, k])}
+              onPress={() => {
+                feedback('tap');
+                setPicked([...picked, k]);
+              }}
               accessibilityRole="button"
               accessibilityLabel={used ? `${t.text}, used` : t.text}
               style={tileStyle(used)}
@@ -348,7 +353,10 @@ export function Choice({
           <Pressable
             key={o}
             disabled={chosen !== null}
-            onPress={() => setChosen(o)}
+            onPress={() => {
+              setChosen(o);
+              answerFeedback(o === answer);
+            }}
             accessibilityRole="button"
             style={{ minHeight: 52, borderRadius: radius.md, borderWidth: 1.5, borderColor: border, backgroundColor: bg, paddingHorizontal: 16, justifyContent: 'center' }}
           >
@@ -413,7 +421,10 @@ export function SpotPart({ sentence, part, onDone }: { sentence: Sentence; part:
                 key={i}
                 accessibilityRole="button"
                 accessibilityLabel={word(i)}
-                onPress={() => setPicked(i)}
+                onPress={() => {
+                  setPicked(i);
+                  answerFeedback(targets.includes(i));
+                }}
                 style={({ pressed }) => ({
                   backgroundColor: pressed ? colors.accentTint : colors.surfaceInset,
                   borderRadius: 8,

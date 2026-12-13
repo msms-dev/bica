@@ -8,6 +8,8 @@ export type Settings = {
   /** Playback rate of the slow button. Clips are already recorded slowly (ElevenLabs speed 0.7). */
   slowRate: number;
   reminder: string;
+  /** Answer sounds and vibration. */
+  feedback: boolean;
   /** When the welcome tour was last finished or skipped. */
   tourSeen?: number;
 };
@@ -31,7 +33,7 @@ export const initialState: LearnerState = {
   words: {},
   sentences: {},
   xpByDay: {},
-  settings: { pack: 'food', dailyGoal: 30, slowRate: 0.75, reminder: 'off' },
+  settings: { pack: 'food', dailyGoal: 30, slowRate: 0.75, reminder: 'off', feedback: true },
 };
 
 export const XP = { stop: 15, gymItem: 2 } as const;

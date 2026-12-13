@@ -1,6 +1,7 @@
 // A Gym workout: up to 10 drills from what you've learned. Right answers push a word further out,
 // wrong ones bring it back soon.
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { feedback } from '../../audio/sfx.ts';
 import { Pressable, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
@@ -77,6 +78,9 @@ export default function GymSession() {
 
   const d = drills[i];
   const finished = i >= drills.length;
+  useEffect(() => {
+    if (finished && drills.length) feedback('done');
+  }, [finished, drills.length]);
 
   return (
     <Screen>

@@ -1,5 +1,6 @@
 // A lesson: the whole sentence first, then each word in its place, then build it, say it and lock it in.
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { feedback } from '../../audio/sfx.ts';
 import { Pressable, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ALL_STOPS, sentenceById, stopById, wordById, wordsOfStop } from '../../course/index.ts';
@@ -66,6 +67,10 @@ export default function StopScreen() {
     if (steps[i + 1]?.kind === 'done') finishStop(stop.id, wordsOfStop(stop).filter(quizzable), gymSentences);
     next();
   };
+
+  useEffect(() => {
+    if (step.kind === 'done') feedback('done');
+  }, [step.kind]);
 
   const kinds = [...new Set(steps.map((s) => s.kind))].filter((k) => k !== 'done');
   const progress = i / (steps.length - 1);

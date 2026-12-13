@@ -2,6 +2,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Rating } from './srs.ts';
+import { setFeedbackEnabled } from '../audio/sfx.ts';
 import { completeStop, initialState, migrate, rateItem, type ItemKind, type LearnerState, type Settings } from './learner.ts';
 
 const KEY = 'bica/state/v1';
@@ -34,6 +35,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const tick = setInterval(() => setNow(Date.now()), 60 * 1000);
     return () => clearInterval(tick);
   }, []);
+
+  useEffect(() => {
+    setFeedbackEnabled(state.settings.feedback);
+  }, [state.settings.feedback]);
 
   useEffect(() => {
     if (!ready) return;

@@ -18,7 +18,7 @@ let modeSet = false;
 
 // iPhones mute app audio when the side switch is on silent unless the app opts out. A language
 // app should always be heard, so ask once before the first sound.
-function ensureAudioMode() {
+export function ensureAudioMode() {
   if (modeSet) return;
   modeSet = true;
   setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'duckOthers' }).catch(() => {

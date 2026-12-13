@@ -9,6 +9,7 @@ import { sayItAvailable } from '../../engine/features.ts';
 import { applyReminder, reminderTimes } from '../../engine/reminders.ts';
 import { Button, Muted, Screen, Segmented } from '../../components/ui.tsx';
 import { PlayButtons } from '../../components/bica.tsx';
+import { feedback } from '../../audio/sfx.ts';
 import { colors, fonts, radius } from '../../theme/tokens.ts';
 import type { PackId } from '../../course/types.ts';
 
@@ -68,6 +69,23 @@ export default function MeScreen() {
           ]}
         />
         <PlayButtons text="Bom dia, chamo-me Maxwell." compact />
+      </View>
+
+      <View style={card}>
+        <Text style={h}>Sounds and vibration</Text>
+        <Muted>A bell for a right answer, a buzz for a wrong one, and the tram bell when you finish a stop.</Muted>
+        <Segmented<'on' | 'off'>
+          label="Sounds and vibration"
+          value={s.feedback ? 'on' : 'off'}
+          onChange={(v) => {
+            updateSettings({ feedback: v === 'on' });
+            if (v === 'on') setTimeout(() => feedback('right'), 50);
+          }}
+          options={[
+            { value: 'on', label: 'On' },
+            { value: 'off', label: 'Off' },
+          ]}
+        />
       </View>
 
       <View style={card}>
