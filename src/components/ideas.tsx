@@ -490,6 +490,15 @@ export function IdeaVisual({ visual }: { visual: Visual }) {
       return <MeTe />;
     case 'plural':
       return <Plural />;
+    case 'bomBem':
+      return (
+        <View style={box}>
+          <HearRow pt="O café é bom." en="The coffee is good. (a thing: bom)" note="bom · good" />
+          <HearRow pt="Boa tarde." en="Good afternoon. (tarde is feminine: boa)" clip="s1-boa-tarde" note="boa · good" />
+          <HearRow pt="Estou bem." en="I'm fine. (how I am: bem)" clip="s3-estou-bem" note="bem · well" />
+          <HearRow pt="Falas bem português." en="You speak Portuguese well. (how: bem)" note="bem · well" />
+        </View>
+      );
     case 'agreement':
       return <Agreement />;
     case 'pronounList':
@@ -610,6 +619,8 @@ export function visualClips(visual?: Visual): string[] {
       return QUESTION_WORDS.map((q) => q.clip);
     case 'sounds':
       return SOUNDS.flatMap((q) => (q.clip ? [q.clip] : []));
+    case 'bomBem':
+      return ['s1-boa-tarde', 's3-estou-bem'];
     case 'serForms':
       return conjugate('ser').forms.present.flatMap((f) => (f ? [formClipId(f.text)] : []));
     default:

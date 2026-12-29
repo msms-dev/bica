@@ -17,7 +17,7 @@ export type Settings = {
 };
 
 export type LearnerState = {
-  v: 5;
+  v: 6;
   /** Stop id → when it was finished. */
   stops: Record<string, number>;
   /** Word id → memory. */
@@ -30,7 +30,7 @@ export type LearnerState = {
 };
 
 export const initialState: LearnerState = {
-  v: 5,
+  v: 6,
   stops: {},
   words: {},
   sentences: {},
@@ -63,6 +63,9 @@ const V5_STOPS: Record<string, string> = {
   '2.1': '2.3', '2.3': '2.5', '2.4': '2.6', '2.5': '2.7', '2.6': '2.4',
 };
 
+/** Version 6 split Unit 4: -er and -ir apart, and a stop each for ter, ir, fazer and dar. */
+const V6_STOPS: Record<string, string> = { '4.3': '4.4', '4.4': '4.8', '4.5': '4.9', '4.6': '4.10' };
+
 /** Move finished stops to their new ids. Two old stops merged into one keep the earlier finish. */
 export function renumber(stops: Record<string, number>, map: Record<string, string>): Record<string, number> {
   const out: Record<string, number> = {};
@@ -84,11 +87,12 @@ export function migrate(raw: unknown): LearnerState {
   }
   if ((s.v ?? 1) < 4) stops = renumber(stops, V4_STOPS);
   if ((s.v ?? 1) < 5) stops = renumber(stops, V5_STOPS);
+  if ((s.v ?? 1) < 6) stops = renumber(stops, V6_STOPS);
   return {
     ...initialState,
     ...s,
     stops,
-    v: 5,
+    v: 6,
     settings: { ...initialState.settings, ...(s.settings ?? {}) },
   };
 }

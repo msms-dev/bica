@@ -77,7 +77,7 @@ export type Stop = {
 /** A drawn example on an Idea page. */
 export type Visual =
   | 'article' | 'whoEnding' | 'families' | 'familyEndings' | 'irregularPeek' | 'agreement' | 'pronounList' | 'littleKinds'
-  | 'questionWords' | 'sounds' | 'serEstar' | 'serForms' | 'meTe' | 'plural';
+  | 'questionWords' | 'sounds' | 'serEstar' | 'serForms' | 'meTe' | 'plural' | 'bomBem';
 
 /** An extra Idea page: a heading, a few lines, an optional example, and lines after it. */
 export type IdeaPage = { title: string; text: string[]; visual?: Visual; after?: string[] };

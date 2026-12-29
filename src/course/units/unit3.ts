@@ -79,7 +79,23 @@ export const unit3: Unit = {
     {
       id: '3.4', title: 'How are you?', adds: 'little', anchor: 's3-tudo-bem',
       focus: ['tudo', 'bem'], swaps: ['s3-estou-bem', 's3-cansado'], build: ['s3-estou-bem'],
-      points: ['Está tudo bem? is the everyday "How are things?".', 'Reply: (Está) tudo bem, or estou bem, obrigado / obrigada.'],
+      ideas: [
+        {
+          title: 'Bom or bem?',
+          text: [
+            'Both translate as "good", but they do different jobs.',
+            'Bom (boa for feminine words) describes a thing or a person: o café é bom, boa tarde. It is a describing word.',
+            'Bem describes how something is going or done: estou bem (I am fine), está tudo bem (all good), falas bem (you speak well). It never changes its ending.',
+          ],
+          visual: 'bomBem',
+          after: ['Quick test: if you could say "well" in English, it is bem. If it is "a good something", it is bom or boa.'],
+        },
+      ],
+      points: [
+        'Está tudo bem? is the everyday "How are things?".',
+        'Reply: (Está) tudo bem, or estou bem, obrigado / obrigada.',
+        'Bem (well, fine) is for how things are. Bom / boa (good) is for a thing.',
+      ],
     },
     {
       id: '3.5', title: 'Build the sentence', adds: 'sentence', anchor: 's3-anchor',

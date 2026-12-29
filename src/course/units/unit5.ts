@@ -55,6 +55,17 @@ export const unit5: Unit = {
     {
       id: '5.1', title: 'Endings match', adds: 'adjective', anchor: 's5-anchor',
       focus: ['maca', 'vermelho', 'bom'], swaps: ['s5-tomates', 's5-vinho-tinto'], build: ['s5-anchor'],
+      ideas: [
+        {
+          title: 'Back to endings that match',
+          text: [
+            'You met this in stop 0.4: a describing word changes its ending to match its noun.',
+            'Now with all four forms, and with more words. The pattern is the same every time:',
+          ],
+          visual: 'agreement',
+          after: ['Vermelho (red) works the same: tomate vermelho, maçã vermelha, tomates vermelhos, maçãs vermelhas.'],
+        },
+      ],
       points: [
         'A describing word takes the same ending as its noun: o bolo delicioso, a sopa deliciosa.',
         'In the plural both add -s: as maçãs vermelhas, os tomates maduros.',

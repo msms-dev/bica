@@ -243,6 +243,8 @@ export const LEXICON: Word[] = [
   { id: 'abrir', pt: 'abrir', en: 'to open', part: 'verb' },
   { id: 'partir', pt: 'partir', en: 'to leave, to break', part: 'verb' },
   { id: 'decidir', pt: 'decidir', en: 'to decide', part: 'verb' },
+  { id: 'portugues', pt: 'português', en: 'Portuguese (the language)', part: 'noun', gender: 'm' },
+  { id: 'porta', pt: 'porta', en: 'door', part: 'noun', gender: 'f' },
 ];
 
 export const wordById: Record<string, Word> = Object.fromEntries(LEXICON.map((w) => [w.id, w]));
