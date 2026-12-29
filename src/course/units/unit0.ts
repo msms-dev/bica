@@ -286,7 +286,7 @@ export const unit0: Unit = {
     },
     {
       id: '0.6', title: 'Eu is often dropped', adds: 'pronoun', anchor: 's0-like-coffee',
-      focus: ['gostar'], swaps: ['s0-i-like-coffee', 's0-like-bread'], build: ['s0-like-coffee'],
+      focus: ['gostar'], swaps: ['s0-i-like-coffee', 's0-like-bread', 's0-ele-come', 's0-elas-agua'], build: ['s0-like-coffee'],
       points: [
         'The verb ending already says who: gosto can only mean "I like".',
         'So eu is usually left out. Say it for emphasis or contrast: eu gosto, mas tu não.',
