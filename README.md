@@ -94,3 +94,11 @@ npx tsc --noEmit
 npm test
 npx expo lint
 ```
+
+### Fixing a clip that's silent or cut short
+
+```bash
+node scripts/check-audio.mjs          # lists suspect clips and prints the command to re-record them
+ELEVENLABS_API_KEY=$(cat ~/.secrets/elevenlabs_key) node scripts/make-audio.mjs --redo=nao,ate
+node scripts/trim-audio.mjs && node scripts/upload-audio.mjs
+```

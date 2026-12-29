@@ -1,13 +1,16 @@
 // A lesson: the whole sentence first, then each word in its place, then build it, say it and lock it in.
 import { useEffect, useMemo, useState } from 'react';
 import { feedback } from '../../audio/sfx.ts';
+import { speak } from '../../audio/speak.ts';
 import { prefetch, stopClipIds } from '../../audio/cache.ts';
 import { EnglishLine, FamilyQuiz, IdeaPageView, IdeaVisual, Peeks, StepIntro, visualClips } from '../../components/ideas.tsx';
-import { conjugate, formClipId } from '../../course/verbs.ts';
+import { GRAMMAR_NAME } from '../../course/grammar.ts';
+import { FormText } from '../../components/verbs.tsx';
+import { conjQuestion, conjugate, englishFor, formClipId, PERSONS, TENSES, VERB_IDS, type ConjQuestion, type Tense } from '../../course/verbs.ts';
 
 import { Pressable, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ALL_STOPS, sentenceById, stopById, wordById, wordsOfStop } from '../../course/index.ts';
+import { ALL_STOPS, sentenceById, shownWords, stopById, wordById, wordsOfStop } from '../../course/index.ts';
 import { useStore } from '../../engine/store.tsx';
 import { streakDays, XP } from '../../engine/learner.ts';
 import { Button, Muted, Screen } from '../../components/ui.tsx';
@@ -29,9 +32,11 @@ type Step =
   | { kind: 'build'; sentenceId: string }
   | { kind: 'say' }
   | { kind: 'lock'; wordId: string }
+  | { kind: 'forms'; verbId: string; tense: Tense }
+  | { kind: 'conj'; q: ConjQuestion }
   | { kind: 'done' };
 
-const STEP_NAMES: Record<Step['kind'], string> = { concept: 'Idea', idea: 'Idea', spot: 'Spot it', family: 'Families', sentence: 'Sentence', word: 'Words', build: 'Build', say: 'Say', lock: 'Lock', done: 'Done' };
+const STEP_NAMES: Record<Step['kind'], string> = { concept: 'Idea', idea: 'Idea', spot: 'Spot it', family: 'Families', conj: 'Verb forms', forms: 'Verb forms', sentence: 'Sentence', word: 'Words', build: 'Build', say: 'Say', lock: 'Lock', done: 'Done' };
 
 export default function StopScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -44,13 +49,15 @@ export default function StopScreen() {
   const swaps = [...stop.swaps, ...themed];
   const gymSentences = [stop.anchor, ...stop.build, ...themed];
 
+  const [salt] = useState(() => Math.floor(Math.random() * 1000));
   const steps: Step[] = useMemo(() => {
     const words: Step[] = stop.focus.map((w, i) => ({ kind: 'word' as const, wordId: w, last: i === stop.focus.length - 1 }));
     const builds: Step[] = stop.build.map((sid) => ({ kind: 'build' as const, sentenceId: sid }));
-    const locks: Step[] = wordsOfStop(stop)
-      .filter(quizzable)
-      .slice(0, 3)
-      .map((w) => ({ kind: 'lock' as const, wordId: w }));
+    const locks: Step[] = shuffleSteps(lockWords(stop, state.words).map((w) => ({ kind: 'lock' as const, wordId: w })), salt);
+    const round = verbRound(stop, salt);
+    // Show each verb's forms before asking about them.
+    const tables: Step[] = [...new Set(round.map((q) => q.verbId))].map((v) => ({ kind: 'forms' as const, verbId: v, tense: round[0].tense }));
+    const conjs: Step[] = [...tables, ...round.map((q) => ({ kind: 'conj' as const, q }))];
     if (stop.concept) {
       const c = stop.concept;
       const ideas: Step[] = (c.pages ?? []).map((_, n) => ({ kind: 'idea' as const, page: n }));
@@ -58,36 +65,35 @@ export default function StopScreen() {
         c.quiz?.kind === 'family'
           ? c.quiz.verbs.map((v) => ({ kind: 'family' as const, verbId: v }))
           : c.spot.map((sid) => ({ kind: 'spot' as const, sentenceId: sid }));
-      return [{ kind: 'concept' }, ...ideas, { kind: 'sentence' }, ...words, ...practice, ...locks, { kind: 'done' }];
+      return [{ kind: 'concept' }, ...ideas, { kind: 'sentence' }, ...words, ...shuffleSteps(practice, salt), ...locks, { kind: 'done' }];
     }
-    return [{ kind: 'sentence' }, ...words, ...builds, { kind: 'say' }, ...locks, { kind: 'done' }];
-  }, [stop]);
+    return [{ kind: 'sentence' }, ...words, ...builds, { kind: 'say' }, ...conjs, ...locks, { kind: 'done' }];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stop, salt]);
 
   const [i, setI] = useState(0);
   const [score, setScore] = useState({ right: 0, total: 0 });
-  /** Questions already answered: Back skips over them, so they can't be answered twice. */
-  const [doneQs, setDoneQs] = useState<number[]>([]);
+  /** Answers given so far, by step: going back shows them, read-only, so nothing is scored twice. */
+  const [given, setGiven] = useState<Record<number, boolean>>({});
   const step = steps[i];
-  const next = () =>
-    setI((n) => {
-      let k = n + 1;
-      while (k < steps.length - 1 && QUESTION_KINDS.includes(steps[k].kind) && doneQs.includes(k)) k++;
-      return Math.min(k, steps.length - 1);
-    });
-  const backTo = (() => {
+  const reviewing = QUESTION_KINDS.includes(step.kind) && given[i] !== undefined;
+  const next = () => setI((n) => Math.min(n + 1, steps.length - 1));
+  const back = () => setI((n) => Math.max(0, n - 1));
+  const backToIdea = (() => {
     for (let k = i - 1; k >= 0; k--) if (!QUESTION_KINDS.includes(steps[k].kind)) return k;
     return -1;
   })();
+  const finishIfLast = () => {
+    if (steps[i + 1]?.kind === 'done') finishStop(stop.id, taughtWords(stop), gymSentences);
+  };
   const answered = (ok: boolean) => {
-    setDoneQs((d) => [...d, i]);
+    setGiven((g) => ({ ...g, [i]: ok }));
     setScore((s) => ({ right: s.right + (ok ? 1 : 0), total: s.total + 1 }));
-    if (steps[i + 1]?.kind === 'done') {
-      finishStop(stop.id, wordsOfStop(stop).filter(quizzable), gymSentences);
-    }
+    finishIfLast();
     next();
   };
   const advance = () => {
-    if (steps[i + 1]?.kind === 'done') finishStop(stop.id, wordsOfStop(stop).filter(quizzable), gymSentences);
+    finishIfLast();
     next();
   };
 
@@ -121,9 +127,9 @@ export default function StopScreen() {
   return (
     <Screen
       footer={
-        !QUESTION_KINDS.includes(step.kind) && step.kind !== 'done' ? (
+        (!QUESTION_KINDS.includes(step.kind) || reviewing) && step.kind !== 'done' ? (
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            {backTo >= 0 ? <Button kind="secondary" label="Back" onPress={() => setI(backTo)} style={{ flex: 1 }} /> : null}
+            {i > 0 ? <Button kind="secondary" label="Back" onPress={back} style={{ flex: 1 }} /> : null}
             <Button label={step.kind === 'say' ? 'Continue' : 'Next'} onPress={advance} style={{ flex: 2 }} />
           </View>
         ) : undefined
@@ -159,11 +165,19 @@ export default function StopScreen() {
         </Text>
       ) : null}
       {firstOfKind && intro ? <StepIntro text={intro} /> : null}
-      {QUESTION_KINDS.includes(step.kind) && backTo >= 0 ? (
-        <Pressable accessibilityRole="button" onPress={() => setI(backTo)} hitSlop={8} style={{ alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' }}>
-          <Text style={{ fontFamily: fonts.sansSemi, fontSize: 14, color: colors.accent }}>‹ Back to the explanation</Text>
-        </Pressable>
+      {QUESTION_KINDS.includes(step.kind) && !reviewing && i > 0 ? (
+        <View style={{ flexDirection: 'row', gap: 18 }}>
+          <Pressable accessibilityRole="button" onPress={back} hitSlop={8} style={{ minHeight: 32, justifyContent: 'center' }}>
+            <Text style={{ fontFamily: fonts.sansSemi, fontSize: 14, color: colors.accent }}>‹ Back</Text>
+          </Pressable>
+          {backToIdea >= 0 && backToIdea !== i - 1 ? (
+            <Pressable accessibilityRole="button" onPress={() => setI(backToIdea)} hitSlop={8} style={{ minHeight: 32, justifyContent: 'center' }}>
+              <Text style={{ fontFamily: fonts.sansSemi, fontSize: 14, color: colors.accent }}>Back to the explanation</Text>
+            </Pressable>
+          ) : null}
+        </View>
       ) : null}
+      {reviewing ? <Answered step={step} ok={given[i]} /> : null}
 
       {step.kind === 'concept' && stop.concept ? <ConceptCard stopId={stop.id} concept={stop.concept} pages={(stop.concept.pages?.length ?? 0) + 1} /> : null}
 
@@ -171,9 +185,9 @@ export default function StopScreen() {
         <IdeaPageView stopId={stop.id} page={stop.concept.pages[step.page]} n={step.page + 2} of={stop.concept.pages.length + 1} />
       ) : null}
 
-      {step.kind === 'family' ? <FamilyQuiz key={step.verbId} verbId={step.verbId} onDone={answered} /> : null}
+      {!reviewing && step.kind === 'family' ? <FamilyQuiz key={step.verbId} verbId={step.verbId} onDone={answered} /> : null}
 
-      {step.kind === 'spot' && stop.concept ? (
+      {!reviewing && step.kind === 'spot' && stop.concept ? (
         <SpotPart key={step.sentenceId} sentence={sentenceById[step.sentenceId]} part={stop.concept.part} onDone={answered} />
       ) : null}
 
@@ -243,13 +257,28 @@ export default function StopScreen() {
         </>
       ) : null}
 
-      {step.kind === 'build' ? (
+      {!reviewing && step.kind === 'build' ? (
         <TileBuilder key={step.sentenceId + i} sentence={sentenceById[step.sentenceId]} onDone={answered} />
       ) : null}
 
       {step.kind === 'say' ? <SayIt sentence={anchor.pt} english={anchor.en} /> : null}
 
-      {step.kind === 'lock' ? (
+      {step.kind === 'forms' ? <FormsTable verbId={step.verbId} tense={step.tense} /> : null}
+
+      {!reviewing && step.kind === 'conj' ? (
+        <Choice
+          key={`conj${i}`}
+          sub={`Verb forms · ${TENSES.find((t) => t.id === step.q.tense)!.name.toLowerCase()} · ${wordById[step.q.verbId].en}`}
+          prompt=""
+          header={<ConjPrompt q={step.q} />}
+          options={step.q.options}
+          answer={step.q.answer}
+          reveal={<PlayButtons text={step.q.answer} clipId={formClipId(step.q.answer)} compact />}
+          onDone={answered}
+        />
+      ) : null}
+
+      {!reviewing && step.kind === 'lock' ? (
         <Choice
           key={step.wordId}
           sub="Lock it in · what does this mean?"
@@ -289,7 +318,139 @@ export default function StopScreen() {
   );
 }
 
-const QUESTION_KINDS: Step['kind'][] = ['spot', 'family', 'build', 'lock'];
+const QUESTION_KINDS: Step['kind'][] = ['spot', 'family', 'build', 'lock', 'conj'];
+
+/** Little words that come up everywhere: Lock asks about at most one, and only when the stop is about it. */
+const COMMON_LITTLE = new Set(['me', 'te', 'se', 'o', 'a', 'de', 'e', 'um', 'eu', 'nao', 'em', 'que', 'ser', 'bom', 'cafe']);
+
+function shuffleSteps<T>(xs: T[], salt: number): T[] {
+  const a = [...xs];
+  let s = salt + 17;
+  for (let k = a.length - 1; k > 0; k--) {
+    s = (s * 9301 + 49297) % 233280;
+    const j = Math.floor((s / 233280) * (k + 1));
+    [a[k], a[j]] = [a[j], a[k]];
+  }
+  return a;
+}
+
+/**
+ * Up to three words to lock in: the stop's new words first (ones you haven't met), at most one of the
+ * very common little words, and none of those unless the stop itself teaches them.
+ */
+function lockWords(stop: Stop, known: Record<string, unknown>): string[] {
+  const cands = wordsOfStop(stop).filter(quizzable);
+  const fresh = cands.filter((w) => !known[w] && !COMMON_LITTLE.has(w));
+  const rest = cands.filter((w) => !fresh.includes(w) && !COMMON_LITTLE.has(w));
+  const little = cands.filter((w) => COMMON_LITTLE.has(w) && stop.focus.includes(w));
+  const out = [...fresh, ...rest].slice(0, 3);
+  if (out.length < 3 && little.length) out.push(little[0]);
+  return out.length ? out : cands.slice(0, 2);
+}
+
+const TENSE_OF_UNIT: Record<number, Tense> = { 8: 'goingTo', 9: 'past', 10: 'usedTo', 11: 'would' };
+
+/** Two "who + verb = ?" questions for each verb a stop teaches, in the tense the unit is about. */
+function verbRound(stop: Stop, salt: number): ConjQuestion[] {
+  const unit = ALL_STOPS.find((s) => s.id === stop.id)?.unit ?? 0;
+  const tense = TENSE_OF_UNIT[unit] ?? 'present';
+  const verbs = [...new Set([...stop.focus, ...stop.build.flatMap((b) => sentenceById[b].tokens.map((t) => t.w))])].filter(
+    (w) => wordById[w]?.part === 'verb' && VERB_IDS.includes(w),
+  );
+  const out: ConjQuestion[] = [];
+  for (const v of verbs.slice(0, 2)) {
+    for (let k = 0; k < 2; k++) {
+      const q = conjQuestion(v, [tense], salt + k * 3 + v.length);
+      if (q && !out.some((o) => o.answer === q.answer)) out.push({ ...q, verbId: v });
+    }
+  }
+  return out.slice(0, 3);
+}
+
+const taughtWords = (stop: Stop) => shownWords(stop).filter(quizzable);
+
+/** One verb in one tense: every person, the ending in colour, the English beside it. */
+function FormsTable({ verbId, tense }: { verbId: string; tense: Tense }) {
+  const v = conjugate(verbId);
+  const t = TENSES.find((x) => x.id === tense)!;
+  return (
+    <View style={{ ...card, gap: 4 }}>
+      <Text style={{ fontFamily: fonts.serif, fontSize: 24, color: colors.ink }}>
+        {v.infinitive} <Text style={{ fontFamily: fonts.sans, fontSize: 14, color: colors.muted }}>· {wordById[verbId].en} · {t.name.toLowerCase()}</Text>
+      </Text>
+      {v.irregular ? <Text style={{ fontFamily: fonts.sansSemi, fontSize: 12, color: colors.bad }}>Irregular: learn these by heart</Text> : null}
+      {v.forms[tense].map((f, p) =>
+        f ? (
+          <Pressable
+            key={p}
+            accessibilityRole="button"
+            accessibilityLabel={`${PERSONS[p]} ${f.text}`}
+            onPress={() => void speak(f.text, formClipId(f.text))}
+            style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, borderTopWidth: 1, borderTopColor: colors.surfaceInset }}
+          >
+            <Text style={{ width: 120, fontFamily: fonts.sansMedium, fontSize: 13, color: colors.muted }}>{v.impersonal ? 'it' : PERSONS[p]}</Text>
+            <View style={{ flex: 1 }}>
+              <FormText form={f} size={19} />
+              <Text style={{ fontFamily: fonts.sans, fontSize: 12, color: colors.muted }}>{englishFor(verbId, tense, p)}</Text>
+            </View>
+          </Pressable>
+        ) : null,
+      )}
+    </View>
+  );
+}
+
+function ConjPrompt({ q }: { q: ConjQuestion }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+      <View style={{ backgroundColor: partColor.pronoun.fill, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 }}>
+        <Text style={{ fontFamily: fonts.serif, fontSize: 24, color: partColor.pronoun.ink }}>{conjugate(q.verbId).impersonal ? 'it' : PERSONS[q.person]}</Text>
+      </View>
+      <Text style={{ fontFamily: fonts.sans, fontSize: 22, color: colors.muted }}>+</Text>
+      <View style={{ backgroundColor: partColor.verb.fill, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 }}>
+        <Text style={{ fontFamily: fonts.serif, fontSize: 24, color: partColor.verb.ink }}>{wordById[q.verbId].pt}</Text>
+      </View>
+    </View>
+  );
+}
+
+/** A question you've already answered, shown again when you go back: your result and the right answer. */
+function Answered({ step, ok }: { step: Step; ok: boolean }) {
+  let body: React.ReactNode = null;
+  if (step.kind === 'spot' || step.kind === 'build') {
+    const s = sentenceById[step.sentenceId];
+    body = (
+      <>
+        <SentenceView sentence={s} size={20} />
+        <Muted>{s.en}</Muted>
+      </>
+    );
+  } else if (step.kind === 'lock') {
+    body = (
+      <Text style={{ fontFamily: fonts.serif, fontSize: 24, color: colors.ink }}>
+        {wordById[step.wordId].pt} <Text style={{ fontFamily: fonts.sans, fontSize: 16, color: colors.muted }}>= {wordById[step.wordId].en}</Text>
+      </Text>
+    );
+  } else if (step.kind === 'family') {
+    const v = conjugate(step.verbId);
+    body = <Text style={{ fontFamily: fonts.serif, fontSize: 24, color: colors.ink }}>{v.infinitive} → -{v.group}</Text>;
+  } else if (step.kind === 'conj') {
+    body = (
+      <>
+        <ConjPrompt q={step.q} />
+        <Text style={{ fontFamily: fonts.serif, fontSize: 24, color: colors.ink }}>= {step.q.answer}</Text>
+      </>
+    );
+  }
+  return (
+    <View style={{ ...card, gap: 10 }}>
+      <Text style={{ fontFamily: fonts.sansSemi, fontSize: 14, color: ok ? colors.good : colors.bad }}>
+        {ok ? 'You got this one right ✓' : 'You missed this one. The answer:'}
+      </Text>
+      {body}
+    </View>
+  );
+}
 
 /** What the guarda-freio says the first time each kind of step comes up. */
 function introFor(stop: Stop, kind: Step['kind'], count: number): string | null {
@@ -308,6 +469,10 @@ function introFor(stop: Stop, kind: Step['kind'], count: number): string | null 
       return n('Now build the sentence yourself from tiles.', 'Now build # sentences yourself from tiles.');
     case 'say':
       return 'Now say it out loud.';
+    case 'forms':
+      return 'Here are this verb’s forms. Tap one to hear it, then you’ll practise them.';
+    case 'conj':
+      return n('Now practise the verb: who + verb = ?', 'Now practise the verbs: # quick “who + verb = ?” questions.');
     case 'lock':
       return n('Last bit: one quick question to lock it in.', 'Last bit: # quick questions to lock it in.');
     default:
@@ -336,7 +501,10 @@ function ConceptCard({ stopId, concept, pages }: { stopId: string; concept: Conc
       </GuardaSays>
       <View style={{ ...card, borderColor: c.bar, borderWidth: 2 }}>
         <View style={{ alignSelf: 'flex-start', backgroundColor: c.fill, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 6 }}>
-          <Text style={{ fontFamily: fonts.sansSemi, fontSize: 15, color: c.ink }}>{c.label}</Text>
+          <Text style={{ fontFamily: fonts.sansSemi, fontSize: 15, color: c.ink }}>
+            {c.label}
+            {GRAMMAR_NAME[concept.part] !== c.label ? <Text style={{ fontFamily: fonts.sans }}> · grammar name: {GRAMMAR_NAME[concept.part]}</Text> : null}
+          </Text>
         </View>
         <Text style={{ fontFamily: fonts.sans, fontSize: 17, lineHeight: 25, color: colors.ink }}>{concept.what}</Text>
         {concept.english ? (

@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
-import { conjugate, formClipId, PERSONS, TENSES, VERB_IDS } from '../../course/verbs.ts';
+import { conjugate, englishFor, formClipId, PERSONS, TENSES, VERB_IDS } from '../../course/verbs.ts';
 import { useStore } from '../../engine/store.tsx';
 import { speak, speakAll } from '../../audio/speak.ts';
 import { prefetch } from '../../audio/cache.ts';
@@ -124,6 +124,7 @@ export default function VerbScreen() {
                   </View>
                   <View style={{ flex: 1 }}>
                     <FormText form={f} size={18} />
+                    <Text style={{ fontFamily: fonts.sans, fontSize: 12, color: colors.muted }}>{englishFor(v.id, t.id, p)}</Text>
                   </View>
                   <SpeakerIcon color={colors.border} size={16} />
                 </Pressable>

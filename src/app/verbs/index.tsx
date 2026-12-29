@@ -2,8 +2,9 @@
 import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { conjugate, endings, TENSES, VERB_IDS, type Tense } from '../../course/verbs.ts';
+import { conjugate, endings, englishFor, TENSES, VERB_IDS, type Tense } from '../../course/verbs.ts';
 import { useStore } from '../../engine/store.tsx';
+import { ALL_STOPS, shownWords } from '../../course/index.ts';
 import { BackHeader, Muted, Screen } from '../../components/ui.tsx';
 import { CheatSheetIntro, ENDING, FormText, TenseChips, VerbLegend, WhoStrip } from '../../components/verbs.tsx';
 import { ChevronIcon } from '../../components/icons.tsx';
@@ -19,6 +20,8 @@ export default function VerbsScreen() {
   const unlocked = (t: Tense) => t === 'present' || !!state.stops[TENSES.find((x) => x.id === t)!.unlock];
   const info = TENSES.find((t) => t.id === tense)!;
   const sheets = useMemo(() => VERB_IDS.map(conjugate), []);
+  // A verb counts as met once any finished stop has shown it.
+  const met = useMemo(() => new Set(ALL_STOPS.filter((s) => state.stops[s.id]).flatMap(shownWords)), [state.stops]);
   const groups: { title: string; note: string; ids: typeof sheets }[] = [
     { title: 'Irregular', note: 'The most used verbs break the pattern. Learn these by heart.', ids: sheets.filter((v) => v.irregular) },
     { title: '-ar verbs', note: 'The biggest group. Same endings as falar.', ids: sheets.filter((v) => !v.irregular && !v.reflexive && v.group === 'ar') },
@@ -82,7 +85,7 @@ export default function VerbsScreen() {
             </View>
             <View style={sheet}>
               {g.ids.map((v, n) => {
-                const learned = !!state.words[v.id];
+                const learned = !!state.words[v.id] || met.has(v.id);
                 const eu = v.forms[tense][v.impersonal ? 2 : 0];
                 return (
                   <Pressable
@@ -110,6 +113,7 @@ export default function VerbsScreen() {
                     <View style={{ alignItems: 'flex-end' }}>
                       <Text style={{ fontFamily: fonts.sans, fontSize: 11, color: colors.muted }}>{v.impersonal ? 'it' : 'eu'}</Text>
                       {eu ? <FormText form={eu} size={16} /> : null}
+                      <Text style={{ fontFamily: fonts.sans, fontSize: 11, color: colors.muted }}>{englishFor(v.id, tense, v.impersonal ? 2 : 0)}</Text>
                     </View>
                     <ChevronIcon color={colors.muted} size={16} />
                   </Pressable>

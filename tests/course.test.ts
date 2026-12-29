@@ -120,3 +120,11 @@ test('family quizzes only use regular verbs, and sneak peeks point at real stops
     for (const p of stop.peeks ?? []) if (p.stop) assert.ok(ALL_STOPS.some((s) => s.id === p.stop), `${stop.id}: peek → ${p.stop}`);
   }
 });
+
+test('a sentence to build has been shown first, in this stop or an earlier one', () => {
+  const seen = new Set<string>();
+  for (const s of ALL_STOPS) {
+    for (const id of [s.anchor, ...s.swaps, ...(s.lines ?? []).map((l) => l.sentence), ...(s.concept?.spot ?? [])]) seen.add(id);
+    for (const b of s.build) assert.ok(seen.has(b), `${s.id}: ${b} is built before it is shown`);
+  }
+});

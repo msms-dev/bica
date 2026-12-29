@@ -1,7 +1,7 @@
 // Route: the Guarda-freio and your progress at the top, the next stop's card, then the tram line
 // for the unit you're on. Tap any stop on the line to see what it teaches and start it.
-import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, Text, View, type ScrollViewInstance } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ALL_STOPS, UNITS, sentenceById, stopById, unitById } from '../../course/index.ts';
 import { prefetch, stopClipIds } from '../../audio/cache.ts';
@@ -23,6 +23,7 @@ export default function RouteScreen() {
   const router = useRouter();
   const { state, now, ready } = useStore();
   const [selected, setSelected] = useState<string | null>(null);
+  const scroller = useRef<ScrollViewInstance>(null);
   const next = nextStop(state, ALL_STOPS);
 
   // Get the next stop's voice clips onto the phone ahead of time.
@@ -69,7 +70,7 @@ export default function RouteScreen() {
   }
 
   return (
-    <Screen grid footer={picked ? <StopCard stop={picked} isNext={false} onClose={() => setSelected(null)} /> : undefined}>
+    <Screen grid scrollRef={scroller} footer={picked ? <StopCard stop={picked} isNext={false} onClose={() => setSelected(null)} /> : undefined}>
       <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginBottom: -6 }}>
         {due > 0 ? (
           <Pressable onPress={() => router.navigate('/gym')} accessibilityRole="button" accessibilityLabel={`Gym, ${due} ready`} style={[pill, { backgroundColor: colors.warnTint, borderColor: colors.warnTint }]}>
@@ -111,7 +112,13 @@ export default function RouteScreen() {
         </Muted>
       </View>
       <Muted>Tap a stop to see what it teaches.</Muted>
-      <TramLine unit={unit} selected={picked ? picked.id : null} onSelect={(id) => setSelected((cur) => (cur === id ? null : id))} />
+      <TramLine unit={unit} selected={picked ? picked.id : null} onSelect={(id) => {
+          // The current stop's card is at the top: scroll up to it rather than open a second one.
+          if (id === next?.id) {
+            setSelected(null);
+            scroller.current?.scrollTo({ y: 0, animated: true });
+          } else setSelected((cur) => (cur === id ? null : id));
+        }} />
 
       {following ? (
         <Pressable onPress={() => router.push({ pathname: '/unit/[id]', params: { id: String(following.id) } })} style={[sideBar, { borderStyle: 'dashed' }]}>

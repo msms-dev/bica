@@ -82,7 +82,7 @@ export const unit10: Unit = {
     },
     {
       id: '10.4', title: 'Before or after the verb?', adds: 'pronoun', anchor: 's10-domingo',
-      focus: ['nao', 'me'], swaps: ['s10-vejo-o', 's10-nao-o-vejo'], build: ['s10-domingo'],
+      focus: ['nao', 'me'], swaps: ['s10-vejo-o', 's10-nao-o-vejo', 's10-sal'], build: ['s10-domingo'],
       points: [
         'After the verb by default: vejo-o, dá-me, levanto-me.',
         'Before the verb after não, que, question words, and words like já, também and nunca: não o vejo, já me lembro.',

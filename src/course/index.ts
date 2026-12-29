@@ -52,3 +52,9 @@ export function wordsOfStop(stop: Stop): string[] {
   if (stop.focus.length) return stop.focus;
   return [...new Set(sentenceById[stop.anchor].tokens.map((t) => t.w))];
 }
+
+/** Every word a stop shows: its focus words plus all words in its anchor, swaps, build and example sentences. */
+export function shownWords(stop: Stop): string[] {
+  const ids = [stop.anchor, ...stop.build, ...stop.swaps, ...(stop.concept?.spot ?? []), ...(stop.lines ?? []).map((l) => l.sentence)];
+  return [...new Set([...stop.focus, ...ids.flatMap((id) => sentenceById[id]?.tokens.map((t) => t.w) ?? [])])];
+}

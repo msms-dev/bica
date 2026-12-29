@@ -1,11 +1,13 @@
 // Bica's learning components: coloured sentences, word cards, audio buttons, tile building and quick questions.
-import React, { useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Animated, Easing, Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { GuardaSays } from './Guarda.tsx';
 import { useRouter } from 'expo-router';
 import { speak } from '../audio/speak.ts';
 import { useSpokenWord } from '../audio/spoken.ts';
 import { answerFeedback, feedback } from '../audio/sfx.ts';
 import { useClipLoading } from '../audio/cache.ts';
+import { grammarOf } from '../course/grammar.ts';
 import { useStore } from '../engine/store.tsx';
 import { tokenText, wordById, type Sentence } from '../course/index.ts';
 import type { Part } from '../course/types.ts';
@@ -166,7 +168,6 @@ export function SpeakButton({ text, clipId }: { text: string; clipId?: string })
 
 /** The big card for one word: its kind, gender, meaning and sound. */
 export function WordCard({ wordId, form }: { wordId: string; form?: string }) {
-  const router = useRouter();
   const w = wordById[wordId];
   if (!w) return null;
   const c = partColor[w.part];
@@ -178,6 +179,7 @@ export function WordCard({ wordId, form }: { wordId: string; form?: string }) {
         <View style={{ backgroundColor: c.fill, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 }}>
           <Text style={{ fontFamily: fonts.sansSemi, fontSize: 12, color: c.ink }}>
             {c.label}
+            {grammarOf(w.id, w.part) ? ` (${grammarOf(w.id, w.part)})` : ''}
             {w.gender ? ` · ${w.gender === 'f' ? 'feminine (a)' : 'masculine (o)'}` : ''}
           </Text>
         </View>
@@ -200,15 +202,7 @@ export function WordCard({ wordId, form }: { wordId: string; form?: string }) {
         </Muted>
       ) : null}
       <PlayButtons text={head} clipId={w.id} compact />
-      {w.part === 'verb' ? (
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push({ pathname: '/verbs/[id]', params: { id: w.id } })}
-          style={{ minHeight: 40, justifyContent: 'center', paddingHorizontal: 12 }}
-        >
-          <Text style={{ fontFamily: fonts.sansSemi, fontSize: 14, color: partColor.verb.ink }}>See all its forms on the cheat sheet ›</Text>
-        </Pressable>
-      ) : null}
+      {w.part === 'verb' ? <CheatSheetLink verbId={w.id} /> : null}
       {w.note ? (
         <View style={{ backgroundColor: colors.accentTint, borderRadius: radius.sm, padding: 12, alignSelf: 'stretch' }}>
           <Text style={{ fontFamily: fonts.sans, fontSize: 14, lineHeight: 20, color: colors.ink }}>{w.note}</Text>
@@ -218,7 +212,10 @@ export function WordCard({ wordId, form }: { wordId: string; form?: string }) {
   );
 }
 
-function shuffle<T>(xs: T[], seed: number): T[] {
+/** Changes each time the app opens, so answers don't sit in the same place every time. */
+const SALT = Math.floor(Math.random() * 100000);
+
+export function shuffle<T>(xs: T[], seed: number): T[] {
   const a = [...xs];
   let s = seed || 1;
   for (let i = a.length - 1; i > 0; i--) {
@@ -245,9 +242,10 @@ export function TileBuilder({
   onDone: (correct: boolean) => void;
 }) {
   const target = tokensOf(sentence);
+  const ending = (sentence.pt.trim().match(/[?!.]+$/) ?? [''])[0];
   const tiles = useMemo(() => {
     const t = target.map((text, i) => ({ text, i }));
-    const sh = shuffle(t, seedOf(sentence.id));
+    const sh = shuffle(t, seedOf(sentence.id) + SALT);
     // Never start already in order.
     return sh.every((x, k) => x.i === k) && sh.length > 1 ? [...sh.slice(1), sh[0]] : sh;
   }, [sentence.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -281,6 +279,12 @@ export function TileBuilder({
             <Text style={tileText}>{tiles[k].text}</Text>
           </Pressable>
         ))}
+        {/* The sentence's own ending (? ! .) sits fixed at the end, so a question looks like one. */}
+        {ending ? (
+          <View style={{ justifyContent: 'center', minHeight: 44, paddingHorizontal: 2, marginLeft: picked.length ? -4 : 'auto' }}>
+            <Text style={[tileText, { color: colors.muted }]}>{ending}</Text>
+          </View>
+        ) : null}
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
         {tiles.map((t, k) => {
@@ -396,8 +400,8 @@ export function meaningOptions(wordId: string, pool: string[]): string[] {
     .map((id) => wordById[id])
     .filter((o) => o && o.id !== w.id && o.en !== w.en && !o.en.startsWith('('))
     .sort((a, b) => Number(b.part === w.part) - Number(a.part === w.part));
-  const picks = shuffle(others.slice(0, 6), seedOf(wordId)).slice(0, 3).map((o) => o.en);
-  return shuffle([w.en, ...picks], seedOf(wordId) + 7);
+  const picks = shuffle(others.slice(0, 6), seedOf(wordId) + SALT).slice(0, 3).map((o) => o.en);
+  return shuffle([w.en, ...picks], seedOf(wordId) + 7 + SALT);
 }
 
 /** Words that can be quizzed: not names. */
@@ -480,6 +484,65 @@ export function SpotPart({ sentence, part, onDone }: { sentence: Sentence; part:
         </View>
       ) : null}
       {picked !== null ? <Button label="Continue" onPress={() => onDone(right)} /> : null}
+    </View>
+  );
+}
+
+/**
+ * "See all its forms on the cheat sheet". Until a cheat sheet has been opened once, the guarda-freio
+ * points at it and the arrow pulses, so it isn't missed.
+ */
+function CheatSheetLink({ verbId }: { verbId: string }) {
+  const router = useRouter();
+  const { state } = useStore();
+  const fresh = !state.settings.verbIntroSeen;
+  const [pulse] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    if (!fresh) return;
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 1, duration: 520, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 0, duration: 520, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [fresh, pulse]);
+  const open = () => router.push({ pathname: '/verbs/[id]', params: { id: verbId } });
+  const link = (
+    <Pressable
+      accessibilityRole="button"
+      onPress={open}
+      style={{
+        minHeight: 44,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+        paddingHorizontal: 14,
+        borderRadius: 999,
+        backgroundColor: fresh ? partColor.verb.fill : 'transparent',
+      }}
+    >
+      <Text style={{ fontFamily: fonts.sansSemi, fontSize: 14, color: partColor.verb.ink }}>See all its forms on the cheat sheet</Text>
+      <Animated.Text
+        style={{
+          fontFamily: fonts.sansSemi,
+          fontSize: 18,
+          color: partColor.verb.ink,
+          transform: [{ translateX: pulse.interpolate({ inputRange: [0, 1], outputRange: [0, 5] }) }, { scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.35] }) }],
+        }}
+      >
+        ›
+      </Animated.Text>
+    </Pressable>
+  );
+  if (!fresh) return link;
+  return (
+    <View style={{ alignSelf: 'stretch', alignItems: 'center', gap: 6 }}>
+      <GuardaSays size={44}>
+        <Text style={{ fontFamily: fonts.sans, fontSize: 13, lineHeight: 18, color: colors.ink }}>Tap here to see every form of this verb, with what each one means.</Text>
+      </GuardaSays>
+      {link}
     </View>
   );
 }

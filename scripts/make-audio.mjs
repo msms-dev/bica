@@ -18,12 +18,12 @@ const args = process.argv.slice(2);
 const dry = args.includes('--dry-run');
 const verbs = args.includes('verbs');
 const wanted = args.filter((a) => !a.startsWith('--') && a !== 'verbs');
-if (!wanted.length && !verbs) throw new Error('Say which units, for example: node scripts/make-audio.mjs 0 1 (or verbs)');
+if (!wanted.length && !verbs && !args.some((a) => a.startsWith('--redo='))) throw new Error('Say which units, for example: node scripts/make-audio.mjs 0 1 (or verbs)');
 const units = wanted.includes('all') ? UNITS.filter((u) => u.stops.length) : wanted.map((n) => UNITS.find((u) => u.id === Number(n))).filter(Boolean);
 
 // Everything said aloud in these units: their sentences, and every word in them (not names).
 const sentenceIds = new Set();
-for (const u of units) for (const st of u.stops) for (const id of [st.anchor, ...st.swaps, ...st.build, ...(st.lines ?? []).map((l) => l.sentence)]) sentenceIds.add(id);
+for (const u of units) for (const st of u.stops) for (const id of [st.anchor, ...st.swaps, ...st.build, ...(st.lines ?? []).map((l) => l.sentence), ...(st.concept?.spot ?? [])]) sentenceIds.add(id);
 for (const u of units) for (const st of u.stops) for (const map of Object.values(PACK_STOPS)) for (const id of map[st.id] ?? []) sentenceIds.add(id);
 const wordIds = new Set();
 for (const id of sentenceIds) for (const t of sentenceById[id].tokens) wordIds.add(t.w);
@@ -43,7 +43,17 @@ const manifest = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath
 const hashOf = (text) =>
   createHash('sha1').update([text, config.voiceId, config.modelId, config.settings.speed].join('|')).digest('hex').slice(0, 10);
 
-const todo = jobs.filter((j) => manifest[j.id]?.hash !== hashOf(j.text) || !existsSync(manifest[j.id].file));
+// --redo=nao,ate re-records those clips even if they exist (e.g. ones check-audio.mjs flagged).
+const redo = new Set((args.find((a) => a.startsWith('--redo=')) ?? '').slice(7).split(',').filter(Boolean));
+if (redo.size) {
+  for (const id of redo) {
+    if (jobs.some((j) => j.id === id)) continue;
+    const m = manifest[id];
+    if (m) jobs.push({ id, kind: m.kind, text: m.text });
+    else console.log(`No clip called ${id}; skipping it.`);
+  }
+}
+const todo = jobs.filter((j) => redo.has(j.id) || manifest[j.id]?.hash !== hashOf(j.text) || !existsSync(manifest[j.id].file));
 const chars = todo.reduce((n, j) => n + j.text.length, 0);
 console.log(`${[units.length ? `Units ${units.map((u) => u.id).join(', ')}` : '', verbs ? 'verb forms' : ''].filter(Boolean).join(' + ')}: ${jobs.length} clips, ${todo.length} to make, about ${chars} characters.`);
 if (dry || !todo.length) process.exit(0);
@@ -116,9 +126,11 @@ async function worker() {
       writeFileSync(file, timed.audio);
       timings = wordStarts(job.id, timed.alignment);
     } else {
-      writeFileSync(file, await speak(job.text));
+      // Single words and short forms come out cleaner with a full stop to finish on.
+      const said = /[.!?]$/.test(job.text) ? job.text : `${job.text}.`;
+      writeFileSync(file, await speak(job.kind === 's' ? job.text : said));
     }
-    manifest[job.id] = { kind: job.kind, text: job.text, hash, file, uploaded: false, timings };
+    manifest[job.id] = { kind: job.kind, text: job.text, hash, file, uploaded: false, timings, trimmed: false };
     writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
     done += 1;
     console.log(`${String(done).padStart(3)}/${todo.length}  ${job.text}`);

@@ -11,6 +11,7 @@ import {
   Keyboard,
   Platform,
   useWindowDimensions,
+  type ScrollViewInstance,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, type Href } from 'expo-router';
@@ -107,8 +108,11 @@ export function Screen({
   scroll = true,
   pad = true,
   grid = false,
+  scrollRef,
 }: {
   children: React.ReactNode;
+  /** Lets a screen scroll itself, e.g. back up to the top. */
+  scrollRef?: React.Ref<ScrollViewInstance>;
   footer?: React.ReactNode;
   scroll?: boolean;
   pad?: boolean;
@@ -121,6 +125,7 @@ export function Screen({
       {grid ? <GridPaper /> : null}
       {scroll ? (
         <ScrollView
+          ref={scrollRef}
           contentContainerStyle={[pad && s.screenPad, { gap: space.md, paddingBottom: 32 }]}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}

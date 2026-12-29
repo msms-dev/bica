@@ -12,7 +12,7 @@ import { useStore } from '../../engine/store.tsx';
 import { gymQueue, type GymItem } from '../../engine/learner.ts';
 import { Button, Muted, Screen } from '../../components/ui.tsx';
 import { Guarda, LessonGuarda } from '../../components/Guarda.tsx';
-import { Choice, PlayButtons, SentenceView, TileBuilder, adjectiveForms, meaningOptions } from '../../components/bica.tsx';
+import { shuffle, Choice, PlayButtons, SentenceView, TileBuilder, adjectiveForms, meaningOptions } from '../../components/bica.tsx';
 import { colors, fonts, partColor, radius } from '../../theme/tokens.ts';
 import { conjQuestion, conjugate, formClipId, PERSONS, reachedTenses, TENSES, type ConjQuestion, type Tense } from '../../course/verbs.ts';
 
@@ -53,11 +53,14 @@ function drillFor(item: GymItem, n: number, tenses: Tense[]): Drill {
   return { item, kind: 'meaning' };
 }
 
+/** Always the same length, whatever is missing, so the blank gives nothing away. */
+const BLANK = '________';
+
 /** The sentence as written, with one word replaced by a blank. */
 function blankOut(sentenceId: string, token: number): string {
   const s = sentenceById[sentenceId];
   const span = tokenOffsets(s)[token];
-  return `${s.pt.slice(0, span.start)}____${s.pt.slice(span.end)}`;
+  return `${s.pt.slice(0, span.start)}${BLANK}${s.pt.slice(span.end)}`;
 }
 
 /** Three English meanings to choose from for a sentence heard aloud. */
@@ -76,7 +79,8 @@ export default function GymSession() {
   // Fixed for the whole session, even as ratings change the queue.
   const drills = useMemo(() => {
     const tenses = reachedTenses(state.stops);
-    return gymQueue(state, now, 10).map((item, n) => drillFor(item, n, tenses));
+    const ds = gymQueue(state, now, 10).map((item, n) => drillFor(item, n, tenses));
+    return shuffle(ds, Math.floor(now / 60000));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [i, setI] = useState(0);
   const [right, setRight] = useState(0);
@@ -159,7 +163,7 @@ export default function GymSession() {
             <Choice
               key={i}
               sub={`Gender sprint · ${wordById[d.item.id].en}`}
-              prompt={`___ ${wordById[d.item.id].pt}`}
+              prompt={`${BLANK} ${wordById[d.item.id].pt}`}
               speakText={wordById[d.item.id].pt}
               options={['o', 'a']}
               answer={wordById[d.item.id].gender === 'f' ? 'a' : 'o'}
@@ -188,7 +192,7 @@ export default function GymSession() {
                   {blankOut(d.item.id, d.token)}
                 </Text>
               }
-              options={d.forms}
+              options={shuffle(d.forms, i * 31 + 7)}
               answer={sentenceById[d.item.id].tokens[d.token].t ?? wordById[sentenceById[d.item.id].tokens[d.token].w].pt}
               reveal={<SentenceView sentence={sentenceById[d.item.id]} gloss={false} size={18} />}
               onDone={(ok) => answer(d, ok)}

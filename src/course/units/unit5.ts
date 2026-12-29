@@ -54,7 +54,7 @@ export const unit5: Unit = {
   stops: [
     {
       id: '5.1', title: 'Endings match', adds: 'adjective', anchor: 's5-anchor',
-      focus: ['maca', 'vermelho', 'bom'], swaps: ['s5-tomates'], build: ['s5-anchor'],
+      focus: ['maca', 'vermelho', 'bom'], swaps: ['s5-tomates', 's5-vinho-tinto'], build: ['s5-anchor'],
       points: [
         'A describing word takes the same ending as its noun: o bolo delicioso, a sopa deliciosa.',
         'In the plural both add -s: as maçãs vermelhas, os tomates maduros.',

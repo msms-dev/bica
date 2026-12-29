@@ -223,7 +223,7 @@ export function reachedTenses(stopsDone: Record<string, unknown>): Tense[] {
   return TENSES.filter((t) => t.id === 'present' || !!stopsDone[t.unlock]).map((t) => t.id);
 }
 
-export type ConjQuestion = { tense: Tense; person: number; answer: string; options: string[] };
+export type ConjQuestion = { verbId: string; tense: Tense; person: number; answer: string; options: string[] };
 
 /** A "who + verb = ?" question: four different forms to choose from, one right. `seed` varies it. */
 export function conjQuestion(verbId: string, tenses: Tense[], seed: number): ConjQuestion | null {
@@ -244,7 +244,7 @@ export function conjQuestion(verbId: string, tenses: Tense[], seed: number): Con
   if (wrong.length < 1) return null;
   const all = [answer, ...wrong];
   const shift = seed % all.length;
-  return { tense, person, answer, options: all.map((_, i) => all[(i + shift) % all.length]) };
+  return { verbId, tense, person, answer, options: all.map((_, i) => all[(i + shift) % all.length]) };
 }
 
 const MARKS: Record<string, string> = { '\u0301': '1', '\u0300': '2', '\u0302': '3', '\u0303': '4', '\u0327': '5' };
@@ -269,4 +269,84 @@ export function allForms(): { id: string; text: string }[] {
     for (const t of TENSES) for (const f of v.forms[t.id]) if (f) seen.set(formClipId(f.text), f.text);
   }
   return [...seen].map(([id, text]) => ({ id, text }));
+}
+
+// ---- English for each form --------------------------------------------------------------------
+// [base, he/she form, past, -ing]. English is irregular too, so these are written by hand.
+const EN: Record<string, [string, string, string, string]> = {
+  gostar: ['like', 'likes', 'liked', 'liking'],
+  comer: ['eat', 'eats', 'ate', 'eating'],
+  'chamar-se': ['am called', 'is called', 'was called', 'being called'],
+  querer: ['want', 'wants', 'wanted', 'wanting'],
+  fazer: ['do', 'does', 'did', 'doing'],
+  desculpar: ['excuse', 'excuses', 'excused', 'excusing'],
+  ser: ['am', 'is', 'was', 'being'],
+  estar: ['am', 'is', 'was', 'being'],
+  morar: ['live', 'lives', 'lived', 'living'],
+  trabalhar: ['work', 'works', 'worked', 'working'],
+  cozinhar: ['cook', 'cooks', 'cooked', 'cooking'],
+  beber: ['drink', 'drinks', 'drank', 'drinking'],
+  ter: ['have', 'has', 'had', 'having'],
+  dar: ['give', 'gives', 'gave', 'giving'],
+  ir: ['go', 'goes', 'went', 'going'],
+  comprar: ['buy', 'buys', 'bought', 'buying'],
+  custar: ['cost', 'costs', 'cost', 'costing'],
+  vir: ['come', 'comes', 'came', 'coming'],
+  conhecer: ['know', 'knows', 'knew', 'knowing'],
+  'lembrar-se': ['remember', 'remembers', 'remembered', 'remembering'],
+  'jantar-v': ['have dinner', 'has dinner', 'had dinner', 'having dinner'],
+  falar: ['speak', 'speaks', 'spoke', 'speaking'],
+  'levantar-se': ['get up', 'gets up', 'got up', 'getting up'],
+  ver: ['see', 'sees', 'saw', 'seeing'],
+  chover: ['rain', 'rains', 'rained', 'raining'],
+  poder: ['can', 'can', 'could', 'being able to'],
+  esperar: ['hope', 'hopes', 'hoped', 'hoping'],
+  chegar: ['arrive', 'arrives', 'arrived', 'arriving'],
+  ligar: ['call', 'calls', 'called', 'calling'],
+  aprender: ['learn', 'learns', 'learned', 'learning'],
+  ajudar: ['help', 'helps', 'helped', 'helping'],
+  desejar: ['wish', 'wishes', 'wished', 'wishing'],
+  sair: ['leave', 'leaves', 'left', 'leaving'],
+  viajar: ['travel', 'travels', 'travelled', 'travelling'],
+};
+
+const WHO_EN = ['I', 'you', 'he / she', 'we', 'they'];
+
+/** "I eat", "you ate", "we used to eat"... for one form of a verb. */
+export function englishFor(verbId: string, tense: Tense, person: number): string {
+  const e = EN[verbId];
+  if (!e) return '';
+  const [base, s3, past] = e;
+  const who = verbId === 'chover' ? 'it' : WHO_EN[person];
+  const be = (p: number) => ['am', 'are', 'is', 'are', 'are'][p];
+  const was = (p: number) => ['was', 'were', 'was', 'were', 'were'][p];
+  const isBe = verbId === 'ser' || verbId === 'estar';
+  const called = verbId === 'chamar-se';
+  const can = verbId === 'poder';
+  switch (tense) {
+    case 'present':
+      if (isBe) return `${who} ${be(person)}`;
+      if (called) return `${who} ${be(person)} called`;
+      return `${who} ${person === 2 || verbId === 'chover' ? s3 : base}`;
+    case 'past':
+      if (isBe) return `${who} ${was(person)}`;
+      if (called) return `${who} ${was(person)} called`;
+      return `${who} ${past}`;
+    case 'usedTo':
+      if (isBe) return `${who} used to be`;
+      if (called) return `${who} used to be called`;
+      if (can) return `${who} could`;
+      return `${who} used to ${base}`;
+    case 'goingTo':
+      if (verbId === 'ir') return `${who} ${person === 0 ? 'am' : person === 2 ? 'is' : 'are'} going`;
+      if (isBe) return `${who} ${person === 0 ? "am" : person === 2 ? 'is' : 'are'} going to be`;
+      if (called) return `${who} ${person === 0 ? 'am' : person === 2 ? 'is' : 'are'} going to be called`;
+      if (can) return `${who} will be able to`;
+      return `${who} ${person === 0 ? 'am' : person === 2 ? 'is' : 'are'} going to ${base}`;
+    case 'would':
+      if (isBe) return `${who} would be`;
+      if (called) return `${who} would be called`;
+      if (can) return `${who} could`;
+      return `${who} would ${base}`;
+  }
 }

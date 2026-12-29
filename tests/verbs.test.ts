@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { allForms, conjQuestion, conjugate, formClipId, reachedTenses, VERB_IDS, TENSES, type Tense } from '../src/course/verbs.ts';
+import { allForms, conjQuestion, conjugate, englishFor, formClipId, reachedTenses, VERB_IDS, TENSES, type Tense } from '../src/course/verbs.ts';
 
 const row = (id: string, tense: Tense) => conjugate(id).forms[tense].map((f) => f?.text ?? null);
 
@@ -106,4 +106,14 @@ test('each verb form has its own clip id, and accents keep look-alikes apart', (
   }
   const texts = new Set(forms.map((f) => f.text));
   assert.equal(texts.size, forms.length, 'no two ids for one spelling');
+});
+
+test('every form has an English meaning', () => {
+  assert.equal(englishFor('comer', 'present', 2), 'he / she eats');
+  assert.equal(englishFor('ser', 'present', 0), 'I am');
+  assert.equal(englishFor('ir', 'past', 1), 'you went');
+  assert.equal(englishFor('falar', 'usedTo', 3), 'we used to speak');
+  assert.equal(englishFor('comer', 'goingTo', 4), 'they are going to eat');
+  assert.equal(englishFor('chover', 'present', 2), 'it rains');
+  for (const id of VERB_IDS) for (const t of TENSES) for (let p = 0; p < 5; p++) if (conjugate(id).forms[t.id][p]) assert.ok(englishFor(id, t.id, p).length > 2, `${id} ${t.id} ${p}`);
 });
