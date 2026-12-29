@@ -22,7 +22,7 @@ const LITTLE: Record<string, string> = {
   mais: 'adverb', aqui: 'adverb', so: 'adverb', depois: 'adverb',
   ola: 'greeting',
   dois: 'number', tres: 'number', quatro: 'number', cinco: 'number', seis: 'number', sete: 'number', oito: 'number', nove: 'number', dez: 'number', cinquenta: 'number',
-  este: 'demonstrative', aquele: 'demonstrative', isto: 'demonstrative', meu: 'possessive',
+  este: 'demonstrative', aquele: 'demonstrative', isto: 'demonstrative', meu: 'possessive', teu: 'possessive', seu: 'possessive', cada: 'determiner', sem: 'preposition', sim: 'adverb', longe: 'adverb', devagar: 'adverb', cima: 'adverb',
   tudo: 'pronoun', nada: 'pronoun', ninguem: 'pronoun', todo: 'determiner', algum: 'determiner',
 };
 

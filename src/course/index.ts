@@ -14,6 +14,8 @@ import { sentences9, unit9 } from './units/unit9.ts';
 import { sentences10, unit10 } from './units/unit10.ts';
 import { sentences11, unit11 } from './units/unit11.ts';
 import { sentences12, unit12 } from './units/unit12.ts';
+import { sentencesMoreVerbs, unit13, unit14, unit15, unit16 } from './units/moreVerbs.ts';
+import { sentencesMoreWords, unit17, unit18, unit19, unit20, unit21, unit22, unit23, unit24, unit25 } from './units/moreWords.ts';
 import { packSentences } from './packs.ts';
 
 /** A unit on the map. Units still being written have no stops yet. */
@@ -22,10 +24,10 @@ export type UnitEntry = Unit & { preview: { pt: string; en: string } };
 /** Units still being written. */
 const planned: Omit<UnitEntry, 'stops' | 'anchor'>[] = [];
 
-export const SENTENCES: Sentence[] = [...sentences0, ...sentences1, ...sentences2, ...sentences3, ...sentences4, ...sentences5, ...sentences6, ...sentences7, ...sentences8, ...sentences9, ...sentences10, ...sentences11, ...sentences12, ...packSentences];
+export const SENTENCES: Sentence[] = [...sentences0, ...sentences1, ...sentences2, ...sentences3, ...sentences4, ...sentences5, ...sentences6, ...sentences7, ...sentences8, ...sentences9, ...sentences10, ...sentences11, ...sentences12, ...sentencesMoreVerbs, ...sentencesMoreWords, ...packSentences];
 export const sentenceById: Record<string, Sentence> = Object.fromEntries(SENTENCES.map((s) => [s.id, s]));
 
-const written: Unit[] = [unit0, unit1, unit2, unit3, unit4, unit5, unit6, unit7, unit8, unit9, unit10, unit11, unit12];
+const written: Unit[] = [unit0, unit1, unit2, unit3, unit4, unit5, unit6, unit7, unit8, unit9, unit10, unit11, unit12, unit13, unit14, unit15, unit16, unit17, unit18, unit19, unit20, unit21, unit22, unit23, unit24, unit25];
 
 export const UNITS: UnitEntry[] = [
   ...written.map((u) => {
@@ -35,7 +37,7 @@ export const UNITS: UnitEntry[] = [
   ...planned.map((p) => ({ ...p, anchor: '', stops: [] })),
 ];
 
-export const SECTIONS = ['Foundations', 'Building sentences', 'Moving in time', 'Fluency'] as const;
+export const SECTIONS = ['Foundations', 'Building sentences', 'Moving in time', 'Fluency', 'More verbs', 'More words', 'Sayings'] as const;
 
 export const ALL_STOPS: (Stop & { unit: number })[] = UNITS.flatMap((u) => u.stops.map((s) => ({ ...s, unit: u.id })));
 export const stopById: Record<string, Stop & { unit: number }> = Object.fromEntries(ALL_STOPS.map((s) => [s.id, s]));

@@ -140,7 +140,7 @@ export default function TourScreen() {
       body: (
         <View style={{ gap: 8 }}>
           <Row icon={<LineIcon color={colors.accent} size={20} />} title="Route" text="Today’s tram line and your next stop." />
-          <Row icon={<MapIcon color={colors.accent} size={20} />} title="Map" text={`The whole journey: ${ALL_STOPS.length} stops in four sections, from first words to real conversations.`} />
+          <Row icon={<MapIcon color={colors.accent} size={20} />} title="Map" text={`The whole journey: ${ALL_STOPS.length} stops in seven sections, from first words to real conversations, more verbs, everyday vocabulary and Portuguese sayings.`} />
           <Row icon={<GymIcon color={colors.accent} size={20} />} title="Gym" text="A few minutes a day on what you’ve learned. Words come back just before you’d forget them." />
           <Row icon={<MeIcon color={colors.accent} size={20} />} title="Me" text="Theme words (food, travel, work, family), voice speed, daily goal, reminders and this tour." />
         </View>

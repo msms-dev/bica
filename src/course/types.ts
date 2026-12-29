@@ -105,7 +105,7 @@ export type Concept = {
 
 export type Unit = {
   id: number;
-  section: 'Foundations' | 'Building sentences' | 'Moving in time' | 'Fluency';
+  section: 'Foundations' | 'Building sentences' | 'Moving in time' | 'Fluency' | 'More verbs' | 'More words' | 'Sayings';
   title: string;
   /** The unit's anchor sentence id. */
   anchor: string;

@@ -1,4 +1,4 @@
-// Map: the whole journey on one screen. Every line, grouped in four sections, with progress dots.
+// Map: the whole journey on one screen. Every line, grouped by section, with progress dots.
 import { Pressable, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ALL_STOPS, SECTIONS, UNITS } from '../../course/index.ts';

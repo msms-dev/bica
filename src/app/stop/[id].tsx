@@ -358,6 +358,8 @@ const TENSE_OF_UNIT: Record<number, Tense> = { 8: 'goingTo', 9: 'past', 10: 'use
 
 /** Two "who + verb = ?" questions for each verb a stop teaches, in the tense the unit is about. */
 function verbRound(stop: Stop, salt: number): ConjQuestion[] {
+  // Build-only stops and sayings are for putting things together, not new verb practice.
+  if (!stop.focus.length) return [];
   const unit = ALL_STOPS.find((s) => s.id === stop.id)?.unit ?? 0;
   const tense = TENSE_OF_UNIT[unit] ?? 'present';
   const verbs = [...new Set([...stop.focus, ...stop.build.flatMap((b) => sentenceById[b].tokens.map((t) => t.w))])].filter(

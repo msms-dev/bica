@@ -49,10 +49,11 @@ test("a stop's focus words all appear in its anchor sentence (or, for building b
   }
 });
 
-test('stop ids are unique and units run 0 to 12 in order', () => {
+test('stop ids are unique, units run in order from 0, and each stop is numbered by its unit', () => {
   const ids = ALL_STOPS.map((s) => s.id);
   assert.equal(new Set(ids).size, ids.length);
-  assert.deepEqual(UNITS.map((u) => u.id), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  assert.deepEqual(UNITS.map((u) => u.id), UNITS.map((_, i) => i));
+  for (const s of ALL_STOPS) assert.equal(s.id.split('.')[0], String(s.unit), s.id);
 });
 
 test('no semicolons in learner-facing English', () => {
