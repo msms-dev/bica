@@ -105,6 +105,8 @@ ELEVENLABS_API_KEY=$K node scripts/recover-audio.mjs        # originals for clip
 node scripts/trim-audio.mjs                                  # re-trims everything with the new rules
 node scripts/transcribe-audio.mjs --dry-run                  # how many minutes speech-to-text would cover
 ELEVENLABS_API_KEY=$K node scripts/transcribe-audio.mjs      # what each clip actually says
+ELEVENLABS_API_KEY=$K node scripts/make-audio.mjs --redo-abrupt   # re-records clips the voice ended too soon
+node scripts/trim-audio.mjs
 node scripts/check-audio.mjs && open audio/report.html       # the report: listen, tick, copy the command
 node scripts/upload-audio.mjs
 ```

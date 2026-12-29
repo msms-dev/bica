@@ -4,12 +4,18 @@
 //   ELEVENLABS_API_KEY=$(cat ~/.secrets/elevenlabs_key) node scripts/make-audio.mjs 0 1
 //   node scripts/make-audio.mjs 0 1 --dry-run      (counts characters, spends nothing)
 //   node scripts/make-audio.mjs verbs              (every form on the verb cheat sheets)
+//   node scripts/make-audio.mjs --redo-abrupt      (re-records every clip whose recording ends too soon)
+//
+// Every clip is recorded with a short extra sentence after it (" Obrigado."), which is then cut off at
+// the pause before it, using ElevenLabs' character timings. On its own, the voice often stops the
+// instant the last sound ends, which sounds clipped; with something after it, the last word gets its
+// full, natural ending. The extra word costs about 10 characters a clip.
 //
 // Arguments are unit numbers, "all", and/or "verbs". Clips go to audio/ (gitignored) and are listed in
 // audio/manifest.json. A clip is only made again if its text, voice, model or speed changed.
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { originalOf } from './audio-lib.mjs';
+import { audioFrames, cutFrames, FRAME_MS, freeDecoder, measure, originalOf } from './audio-lib.mjs';
 import { createHash } from 'node:crypto';
 import { UNITS, sentenceById, wordById, tokenText } from '../src/course/index.ts';
 import { PACK_STOPS } from '../src/course/packs.ts';
@@ -20,7 +26,8 @@ const args = process.argv.slice(2);
 const dry = args.includes('--dry-run');
 const verbs = args.includes('verbs');
 const wanted = args.filter((a) => !a.startsWith('--') && a !== 'verbs');
-if (!wanted.length && !verbs && !args.some((a) => a.startsWith('--redo='))) throw new Error('Say which units, for example: node scripts/make-audio.mjs 0 1 (or verbs)');
+const redoAbrupt = args.includes('--redo-abrupt');
+if (!wanted.length && !verbs && !redoAbrupt && !args.some((a) => a.startsWith('--redo='))) throw new Error('Say which units, for example: node scripts/make-audio.mjs 0 1 (or verbs)');
 const units = wanted.includes('all') ? UNITS.filter((u) => u.stops.length) : wanted.map((n) => UNITS.find((u) => u.id === Number(n))).filter(Boolean);
 
 // Everything said aloud in these units: their sentences, and every word in them (not names).
@@ -47,6 +54,25 @@ const hashOf = (text) =>
 
 // --redo=nao,ate re-records those clips even if they exist (e.g. ones check-audio.mjs flagged).
 const redo = new Set((args.find((a) => a.startsWith('--redo=')) ?? '').slice(7).split(',').filter(Boolean));
+
+/** A recording that stops the moment the sound ends (80 ms or less of quiet), or while still sounding. */
+async function endsAbruptly(file) {
+  const buf = readFileSync(file);
+  const n = audioFrames(buf).audio.length;
+  const rms = (await measure(buf)).rms.slice(0, n);
+  const peak = Math.max(...rms, 1e-9);
+  let quiet = 0;
+  for (let k = rms.length - 1; k >= 0 && rms[k] <= peak * 0.03; k--) quiet++;
+  return quiet <= 3 || (rms.length > 2 && (rms[rms.length - 1] + rms[rms.length - 2]) / 2 > peak * 0.1);
+}
+if (redoAbrupt) {
+  for (const [id, m] of Object.entries(manifest)) {
+    if (m.padded || !existsSync(m.file)) continue;
+    const src = existsSync(originalOf(m.file)) ? originalOf(m.file) : m.file;
+    if (await endsAbruptly(src)) redo.add(id);
+  }
+  console.log(`${redo.size} clips end too soon in the recording itself.`);
+}
 if (redo.size) {
   for (const id of redo) {
     if (jobs.some((j) => j.id === id)) continue;
@@ -56,9 +82,13 @@ if (redo.size) {
   }
 }
 const todo = jobs.filter((j) => redo.has(j.id) || manifest[j.id]?.hash !== hashOf(j.text) || !existsSync(manifest[j.id].file));
-const chars = todo.reduce((n, j) => n + j.text.length, 0);
+const FILLER = ' Obrigado.';
+const chars = todo.reduce((n, j) => n + j.text.length + 1 + FILLER.length, 0);
 console.log(`${[units.length ? `Units ${units.map((u) => u.id).join(', ')}` : '', verbs ? 'verb forms' : ''].filter(Boolean).join(' + ')}: ${jobs.length} clips, ${todo.length} to make, about ${chars} characters.`);
-if (dry || !todo.length) process.exit(0);
+if (dry || !todo.length) {
+  freeDecoder();
+  process.exit(0);
+}
 
 const key = process.env.ELEVENLABS_API_KEY;
 if (!key) throw new Error('Set ELEVENLABS_API_KEY first: ELEVENLABS_API_KEY=$(cat ~/.secrets/elevenlabs_key) node scripts/make-audio.mjs …');
@@ -77,33 +107,19 @@ function wordStarts(sentenceId, alignment) {
   });
 }
 
-let timestamps = true;
-/** A sentence with word timings, or null if this voice/model can't return them. */
-async function speakTimed(text) {
-  if (!timestamps) return null;
-  const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${config.voiceId}/with-timestamps?output_format=mp3_44100_64`, {
-    method: 'POST',
-    headers: { 'xi-api-key': key, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text, model_id: config.modelId, voice_settings: config.settings }),
-  });
-  if (!res.ok) {
-    if (res.status === 429 || res.status >= 500) return null;
-    timestamps = false;
-    console.log(`Word timings not available (${res.status}). The app will estimate them instead.`);
-    return null;
-  }
-  const json = await res.json();
-  return { audio: Buffer.from(json.audio_base64, 'base64'), alignment: json.alignment ?? json.normalized_alignment };
-}
-
-async function speak(text) {
+async function tts(text, timed) {
+  const url = `https://api.elevenlabs.io/v1/text-to-speech/${config.voiceId}${timed ? '/with-timestamps' : ''}?output_format=mp3_44100_64`;
   for (let attempt = 1; ; attempt++) {
-    const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${config.voiceId}?output_format=mp3_44100_64`, {
+    const res = await fetch(url, {
       method: 'POST',
       headers: { 'xi-api-key': key, 'Content-Type': 'application/json' },
       body: JSON.stringify({ text, model_id: config.modelId, voice_settings: config.settings }),
     });
-    if (res.ok) return Buffer.from(await res.arrayBuffer());
+    if (res.ok) {
+      if (!timed) return { audio: Buffer.from(await res.arrayBuffer()), alignment: null };
+      const json = await res.json();
+      return { audio: Buffer.from(json.audio_base64, 'base64'), alignment: json.alignment ?? json.normalized_alignment };
+    }
     const body = await res.text();
     if ((res.status === 429 || res.status >= 500) && attempt < 5) {
       await new Promise((r) => setTimeout(r, 2000 * attempt));
@@ -111,6 +127,33 @@ async function speak(text) {
     }
     throw new Error(`${res.status} ${body}`);
   }
+}
+
+/**
+ * Says `said`, then FILLER, and cuts the recording in the pause between them, so the last word ends
+ * naturally. Returns null if the pause can't be found (then the plain recording is used).
+ */
+async function speakPadded(said) {
+  const { audio, alignment } = await tts(said + FILLER, true);
+  if (!alignment) return null;
+  const chars = alignment.characters.join('');
+  const fillAt = chars.lastIndexOf(FILLER.trim().replace(/\.$/, ''));
+  if (fillAt < 0) return null;
+  let last = fillAt - 1;
+  while (last > 0 && !/\p{L}/u.test(chars[last])) last--;
+  const realEnd = alignment.character_end_times_seconds[last] * 1000;
+  const fillStart = alignment.character_start_times_seconds[fillAt] * 1000;
+  const n = audioFrames(audio).audio.length;
+  const rms = (await measure(audio)).rms.slice(0, n);
+  const a = Math.ceil(realEnd / FRAME_MS) + 1;
+  const b = Math.min(n - 1, Math.floor(fillStart / FRAME_MS));
+  if (b - a < 2) return null;
+  // The quietest moment of the pause, then as late as it stays quiet, so none of the ending is lost.
+  let cut = a;
+  for (let k = a; k <= b; k++) if (rms[k] < rms[cut]) cut = k;
+  const floor = rms[cut];
+  while (cut + 1 <= b && rms[cut + 1] <= Math.max(floor * 2, 0.004)) cut++;
+  return { audio: cutFrames(audio, cut), alignment };
 }
 
 mkdirSync('audio/w', { recursive: true });
@@ -121,25 +164,28 @@ const queue = [...todo];
 async function worker() {
   for (let job = queue.shift(); job; job = queue.shift()) {
     const hash = hashOf(job.text);
-    const file = `audio/${job.kind}/${job.id}-${hash}.mp3`;
-    let timings = null;
-    const timed = job.kind === 's' ? await speakTimed(job.text) : null;
-    if (timed?.alignment) {
-      writeFileSync(file, timed.audio);
-      timings = wordStarts(job.id, timed.alignment);
-    } else {
-      // Single words and short forms come out cleaner with a full stop to finish on.
-      const said = /[.!?]$/.test(job.text) ? job.text : `${job.text}.`;
-      writeFileSync(file, await speak(job.kind === 's' ? job.text : said));
+    // A re-recording gets a new file name, so phones that cached the old take fetch the new one.
+    const take = manifest[job.id]?.hash === hash ? (manifest[job.id].take ?? 1) + 1 : 1;
+    const file = `audio/${job.kind}/${job.id}-${hash}${take > 1 ? `-t${take}` : ''}.mp3`;
+    // Single words and short forms come out cleaner with a full stop to finish on.
+    const said = /[.!?]$/.test(job.text) ? job.text : `${job.text}.`;
+    let rec = await speakPadded(said);
+    const padded = !!rec;
+    if (!rec) {
+      console.log(`  (no pause found before the extra word for "${job.text}"; using a plain recording)`);
+      rec = await tts(job.kind === 's' ? job.text : said, job.kind === 's');
     }
+    writeFileSync(file, rec.audio);
+    const timings = job.kind === 's' && rec.alignment ? wordStarts(job.id, rec.alignment) : null;
     // Keep the untouched take: trimming always starts from it.
     mkdirSync(dirname(originalOf(file)), { recursive: true });
     copyFileSync(file, originalOf(file));
-    manifest[job.id] = { kind: job.kind, text: job.text, hash, file, uploaded: false, timings, trimmed: false, trimVersion: 0 };
+    manifest[job.id] = { kind: job.kind, text: job.text, hash, file, take, padded, uploaded: false, timings, trimmed: false, trimVersion: 0 };
     writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
     done += 1;
     console.log(`${String(done).padStart(3)}/${todo.length}  ${job.text}`);
   }
 }
 await Promise.all([worker(), worker(), worker()]);
+freeDecoder();
 console.log('Done. Trim the breaths, then upload: node scripts/trim-audio.mjs && node scripts/upload-audio.mjs');

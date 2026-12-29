@@ -5,7 +5,7 @@
 //   node scripts/check-audio.mjs --ok=ids           (marks clips you listened to and are happy with, so they stop showing)
 //
 // What it looks for, in each clip:
-//   Problems: silent or nearly silent · cut off mid-sound · trimming cut the ending · distorted ·
+//   Problems: silent or nearly silent · cut off mid-sound · the recording stops too soon · trimming cut the ending · distorted ·
 //             speech-to-text heard something different (after transcribe-audio.mjs) · you flagged it
 //   Worth a listen: stops very soon after the last sound · a breath or extra sound at the end ·
 //             much louder or quieter than the rest · long silence at the start · long pause in the
@@ -100,7 +100,8 @@ for (const c of clips) {
     if (c.endsLoud) problems.push('Cut off mid-sound at the end');
     if (c.lostEnding) problems.push('Trimming cut off the ending (re-trim fixes it)');
     if (c.clipped > 5) problems.push('Distorted: too loud in places');
-    if (!c.lostEnding && !c.endsLoud && c.tailMs < 80) checks.push('Stops very soon after the last sound');
+    if (!c.lostEnding && !c.endsLoud && c.tailMs < 80)
+      (c.m.padded ? checks : problems).push(c.m.padded ? 'Stops very soon after the last sound' : 'The recording stops too soon (re-recording fixes it)');
     if (c.breath) checks.push('A breath or extra sound at the end');
     const diff = c.level - norms[c.m.kind].level;
     if (Math.abs(diff) > 6) checks.push(`Much ${diff > 0 ? 'louder' : 'quieter'} than the other ${KIND[c.m.kind]}s (${diff > 0 ? '+' : ''}${diff.toFixed(0)} dB)`);
