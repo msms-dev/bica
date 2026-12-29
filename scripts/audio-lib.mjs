@@ -3,7 +3,7 @@
 import { MPEGDecoder } from 'mpg123-decoder';
 
 /** Bumped when the trimming rules change, so trim-audio.mjs re-trims every clip from its original. */
-export const TRIM_VERSION = 2;
+export const TRIM_VERSION = 3;
 /** Where the untouched recording of a clip is kept. */
 export const originalOf = (file) => file.replace(/^audio\//, 'audio/originals/');
 
@@ -176,10 +176,27 @@ export function speechEnd(rms, minEnd = 0) {
 /** Frames of quiet kept after the speech: about 260 ms, so the clip never stops dead. */
 export const TAIL_FRAMES = 10;
 
-/** How many frames to keep when trimming. Never cuts into speech or its soft ending. */
+/**
+ * Where a faint sound starts again after the speech has gone quiet: usually a soft breath, too quiet
+ * to look like speech (around 1–3% of the voice's loudest). -1 if the quiet just carries on.
+ * Silence here is under 0.8% of the peak; the sound must come after at least 2 silent frames.
+ */
+export function softBreathAt(rms, end) {
+  const peak = Math.max(...rms, 1e-9);
+  const silent = Math.max(peak * 0.008, noiseFloor(rms) * 1.5);
+  let k = end;
+  while (k < rms.length && rms[k] > silent) k++; // the word dying away
+  const quietFrom = k;
+  while (k < rms.length && rms[k] <= silent) k++;
+  return k < rms.length && k - quietFrom >= 2 ? k : -1;
+}
+
+/** How many frames to keep when trimming. Never cuts into speech or its soft ending, and keeps no breath. */
 export function keepFrames(rms, minEnd = 0) {
   const { end, breathAt } = speechEnd(rms, minEnd);
-  const stop = breathAt >= 0 ? breathAt - 1 : rms.length;
+  let stop = breathAt >= 0 ? breathAt - 1 : rms.length;
+  const soft = softBreathAt(rms, end);
+  if (soft >= 0) stop = Math.min(stop, soft);
   return Math.max(1, Math.min(rms.length, stop, end + TAIL_FRAMES));
 }
 

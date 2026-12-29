@@ -41,3 +41,11 @@ test('a quieter last word after a pause is never cut when the timings say it is 
   assert.equal(speechEnd(rms).breathAt, 31); // looks like a breath on loudness alone
   assert.ok(keepFrames(rms, 34) >= 41, 'kept once the timings say the last word starts there');
 });
+
+test('a faint breath after the silence is left out (like subir and tudo)', () => {
+  // Word, a soft tail, silence, then a breath at 2% of the peak.
+  const rms = [...quiet(2), ...word(14), ...word(2, 0.012), ...quiet(3), ...word(5, 0.01), ...quiet(2)];
+  const keep = keepFrames(rms);
+  assert.ok(keep <= 21, `keeps ${keep}, should stop before the breath at 21`);
+  assert.ok(keep >= 16, 'keeps the whole word');
+});
