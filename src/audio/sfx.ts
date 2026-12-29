@@ -4,7 +4,7 @@
 // Switched off with "Sounds and vibration" in Me.
 import * as Haptics from 'expo-haptics';
 import { Platform } from 'react-native';
-import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
+import { createAudioPlayer } from 'expo-audio';
 import { ensureAudioMode } from './speak.ts';
 
 export type Sfx = 'right' | 'wrong' | 'done' | 'tap';
@@ -42,43 +42,30 @@ const SOURCES: Record<Clip, number> = {
 const VOLUME: Partial<Record<Clip, number>> = { wrong: 0.4, done: 0.55, tap: 0.25, bell: 0.4 };
 
 let enabled = true;
-const players: Partial<Record<Clip, AudioPlayer>> = {};
 
-function player(kind: Clip): AudioPlayer {
-  let p = players[kind];
-  if (!p) {
-    p = createAudioPlayer(SOURCES[kind]);
-    p.volume = VOLUME[kind] ?? 0.45;
-    players[kind] = p;
-  }
-  return p;
-}
-
-/** Set from the learner's settings. Also loads every sound, so the first one isn't lost while loading. */
+/** Set from the learner's settings. */
 export function setFeedbackEnabled(on: boolean) {
   enabled = on;
-  if (on) {
-    try {
-      for (const k of Object.keys(SOURCES) as Clip[]) player(k);
-    } catch {
-      // sounds are a nicety
-    }
-  }
 }
 
 function sound(kind: Clip) {
   try {
     void ensureAudioMode();
-    const p = player(kind);
-    // A player that has played to the end stays there: rewind first, THEN play. Playing before the
-    // rewind lands plays nothing, which is why a repeated note (or the finish) was sometimes silent.
-    p.pause();
-    p.seekTo(0).then(
-      () => p.play(),
-      () => p.play(),
-    );
-  } catch {
+    // A brand-new player every time: it always starts from the beginning. Re-using one meant
+    // rewinding it first, and on the phone a replay sometimes stayed silent (Lock, verb forms, the
+    // finish). The sounds are inside the app, so a new player starts at once. It is released when done.
+    const p = createAudioPlayer(SOURCES[kind]);
+    p.volume = VOLUME[kind] ?? 0.45;
+    const sub = p.addListener('playbackStatusUpdate', (st) => {
+      if (st.didJustFinish) {
+        sub.remove();
+        p.remove();
+      }
+    });
+    p.play();
+  } catch (e) {
     // sound is a nicety; never break a lesson over it
+    if (process.env.EXPO_PUBLIC_SFX_DEBUG) console.warn('sfx failed', kind, e);
   }
 }
 
@@ -111,6 +98,7 @@ export function feedback(kind: Sfx) {
     inARow++;
   } else if (kind === 'wrong' || kind === 'done') inARow = 0;
   if (kind === 'done') questionsLeft = 0;
+  if (process.env.EXPO_PUBLIC_SFX_DEBUG) console.log('sfx', kind, clip, 'left', questionsLeft);
   if (!enabled) return;
   buzz(kind);
   sound(clip);
@@ -125,3 +113,7 @@ export function guardaBell() {
 
 /** Right or wrong, from a quiz answer. */
 export const answerFeedback = (correct: boolean) => feedback(correct ? 'right' : 'wrong');
+
+if (process.env.EXPO_PUBLIC_SFX_DEBUG && typeof window !== 'undefined') {
+  (window as unknown as { __bicaSfx: unknown }).__bicaSfx = { feedback, setQuestionsLeft, left: () => questionsLeft };
+}
