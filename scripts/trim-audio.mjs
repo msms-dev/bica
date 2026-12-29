@@ -32,11 +32,14 @@ function original(m) {
   return orig;
 }
 
-async function trimmed(buf) {
+async function trimmed(buf, m) {
   const { audio } = audioFrames(buf);
   if (audio.length < 4) return buf;
   const { rms } = await measure(buf);
-  const keep = keepFrames(rms.slice(0, audio.length));
+  // A sentence's word timings say when its last word starts: keep at least 300 ms after that.
+  const lastWord = m?.timings?.length ? Math.max(...m.timings) : 0;
+  const minEnd = lastWord ? Math.ceil((lastWord + 300) / FRAME_MS) : 0;
+  const keep = keepFrames(rms.slice(0, audio.length), minEnd);
   return keep >= audio.length ? buf : cutFrames(buf, keep);
 }
 
@@ -48,7 +51,7 @@ if (preview) {
   const pick = [...ready.filter(([, m]) => m.kind === 'v').slice(0, 6), ...ready.filter(([, m]) => m.kind !== 'v').slice(0, 6)];
   for (const [id, m] of pick) {
     const src = readFileSync(existsSync(originalOf(m.file)) ? originalOf(m.file) : m.file);
-    const out = await trimmed(src);
+    const out = await trimmed(src, m);
     const name = basename(m.file, '.mp3');
     writeFileSync(`audio-test/trim/${name}-before.mp3`, src);
     writeFileSync(`audio-test/trim/${name}-after.mp3`, out);
@@ -65,7 +68,7 @@ if (preview) {
       noOriginal.push(id);
       continue;
     }
-    const out = await trimmed(readFileSync(orig));
+    const out = await trimmed(readFileSync(orig), m);
     const now = readFileSync(m.file);
     if (!out.equals(now)) {
       writeFileSync(m.file, out);

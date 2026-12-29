@@ -49,6 +49,8 @@ async function transcribe(buf) {
       await new Promise((r) => setTimeout(r, 2000 * attempt));
       continue;
     }
+    if (res.status === 401 && body.includes('speech_to_text'))
+      throw new Error('Your ElevenLabs key isn\'t allowed to use speech-to-text. On elevenlabs.io: Developers → API Keys → edit the key → turn on Speech to Text. Then run this again.');
     // An older account may not have this model yet: fall back once.
     if (res.status < 500 && /model/i.test(body) && model !== 'scribe_v1') {
       console.log(`\n${model} isn't available (${res.status}); using scribe_v1.`);

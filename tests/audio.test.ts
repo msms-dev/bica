@@ -34,3 +34,10 @@ test('speech-to-text comparison ignores accents, punctuation, numbers and a drop
   assert.ok(similarity('Gosto de café.', 'Gosto de chá.') < 0.85);
   assert.ok(similarity('Eu sou inglês.', 'Não sei.') < 0.7);
 });
+
+test('a quieter last word after a pause is never cut when the timings say it is there', () => {
+  // "Quanto ... custa?": the second word is short and quiet, after a pause.
+  const rms = [...quiet(5), ...word(15), ...quiet(11), ...word(10, 0.1), ...quiet(20)];
+  assert.equal(speechEnd(rms).breathAt, 31); // looks like a breath on loudness alone
+  assert.ok(keepFrames(rms, 34) >= 41, 'kept once the timings say the last word starts there');
+});

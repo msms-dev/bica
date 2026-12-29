@@ -30,7 +30,12 @@ for (;;) {
   const q = new URLSearchParams({ page_size: '1000', voice_id: config.voiceId });
   if (after) q.set('start_after_history_item_id', after);
   const res = await fetch(`https://api.elevenlabs.io/v1/history?${q}`, { headers: { 'xi-api-key': key } });
-  if (!res.ok) throw new Error(`History: ${res.status} ${await res.text()}`);
+  if (!res.ok) {
+    const body = await res.text();
+    if (res.status === 401 && body.includes('speech_history_read'))
+      throw new Error('Your ElevenLabs key isn\'t allowed to read history. On elevenlabs.io: Developers → API Keys → edit the key → turn on History (Read). Then run this again.');
+    throw new Error(`History: ${res.status} ${body}`);
+  }
   const json = await res.json();
   items.push(...json.history);
   process.stdout.write(`\rRead ${items.length} history items…`);

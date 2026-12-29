@@ -135,9 +135,10 @@ export function noiseFloor(rms) {
  * European Portuguese often ends words very softly: a final -e that is barely said, a hushed -s
  * ("peixe", "noite", "mais"). Those quiet sounds sit right after the word with no gap, so they
  * count as speech: the end follows the sound down until it reaches the room's quiet level.
- * A breath is different: a short, quieter burst that comes after a real pause (200 ms or more).
+ * A breath is different: a short (under 320 ms), much quieter burst after a real pause (260 ms or more).
+ * `minEnd` is a frame the speech is known to reach (from the word timings of a sentence): never cut before it.
  */
-export function speechEnd(rms) {
+export function speechEnd(rms, minEnd = 0) {
   const peak = Math.max(...rms, 1e-9);
   const segs = segments(rms);
   if (!segs.length) return { end: rms.length, breathAt: -1 };
@@ -147,7 +148,8 @@ export function speechEnd(rms) {
     const prev = segs[segs.length - 2];
     const loud = Math.max(...rms.slice(s.start, s.end + 1));
     const gap = s.start - prev.end - 1;
-    if (gap >= 8 && s.end - s.start + 1 <= 17 && loud < peak * 0.35) {
+    // Strict on purpose: cutting a real syllable is far worse than leaving a breath in.
+    if (gap >= 10 && s.end - s.start + 1 <= 12 && loud < peak * 0.25 && s.start > minEnd) {
       breathAt = s.start;
       segs.pop();
     } else break;
@@ -155,7 +157,7 @@ export function speechEnd(rms) {
   // Follow the soft tail down: frames still clearly above the quiet level belong to the word.
   const quiet = Math.max(peak * 0.02, noiseFloor(rms) * 2);
   const limit = breathAt >= 0 ? breathAt - 2 : rms.length;
-  let end = segs[segs.length - 1].end + 1;
+  let end = Math.max(segs[segs.length - 1].end + 1, Math.min(minEnd, limit));
   while (end < limit && end - segs[segs.length - 1].end <= 15 && rms[end] > quiet) end++;
   return { end, breathAt };
 }
@@ -164,8 +166,8 @@ export function speechEnd(rms) {
 export const TAIL_FRAMES = 10;
 
 /** How many frames to keep when trimming. Never cuts into speech or its soft ending. */
-export function keepFrames(rms) {
-  const { end, breathAt } = speechEnd(rms);
+export function keepFrames(rms, minEnd = 0) {
+  const { end, breathAt } = speechEnd(rms, minEnd);
   const stop = breathAt >= 0 ? breathAt - 1 : rms.length;
   return Math.max(1, Math.min(rms.length, stop, end + TAIL_FRAMES));
 }
