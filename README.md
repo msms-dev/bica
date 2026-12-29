@@ -95,10 +95,18 @@ npm test
 npx expo lint
 ```
 
-### Fixing a clip that's silent or cut short
+### Checking the audio
+
+`audio/originals/` keeps every untouched recording, and trimming always starts from it. Clips trimmed before 29 Dec 2026 can get their originals back from ElevenLabs history (free).
 
 ```bash
-node scripts/check-audio.mjs          # lists suspect clips and prints the command to re-record them
-ELEVENLABS_API_KEY=$(cat ~/.secrets/elevenlabs_key) node scripts/make-audio.mjs --redo=nao,ate
-node scripts/trim-audio.mjs && node scripts/upload-audio.mjs
+K=$(cat ~/.secrets/elevenlabs_key)
+ELEVENLABS_API_KEY=$K node scripts/recover-audio.mjs        # originals for clips trimmed by the old rules
+node scripts/trim-audio.mjs                                  # re-trims everything with the new rules
+node scripts/transcribe-audio.mjs --dry-run                  # how many minutes speech-to-text would cover
+ELEVENLABS_API_KEY=$K node scripts/transcribe-audio.mjs      # what each clip actually says
+node scripts/check-audio.mjs && open audio/report.html       # the report: listen, tick, copy the command
+node scripts/upload-audio.mjs
 ```
+
+In the app, long-press Hear it (or a verb form) to flag a clip. Me → Sounds to fix → Send the list gives you a `check-audio.mjs --flags=…` command that puts those clips at the top of the report. In the report, “Copy re-record command” re-records the ticked clips; “unticked clips are fine” stops the rest showing until they're re-recorded.

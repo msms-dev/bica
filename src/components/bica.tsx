@@ -1,12 +1,13 @@
 // Bica's learning components: coloured sentences, word cards, audio buttons, tile building and quick questions.
-import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Alert, Animated, Easing, Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { GuardaSays } from './Guarda.tsx';
 import { useRouter } from 'expo-router';
 import { speak } from '../audio/speak.ts';
 import { useSpokenWord } from '../audio/spoken.ts';
 import { answerFeedback, feedback } from '../audio/sfx.ts';
 import { useClipLoading } from '../audio/cache.ts';
+import { CLIPS } from '../content/clips.ts';
 import { grammarOf } from '../course/grammar.ts';
 import { useStore } from '../engine/store.tsx';
 import { tokenText, wordById, type Sentence } from '../course/index.ts';
@@ -113,15 +114,40 @@ export function SentenceView({
 }
 
 /** Hear it and Slow buttons for a piece of Portuguese. */
+/**
+ * Long-press any Hear it (or a verb form) to flag a recorded clip that sounds wrong. The list is in
+ * Me → Sounds to fix, ready to send to the Mac for re-recording. Long-press again to unflag.
+ */
+export function useFlagClip() {
+  const { state, updateSettings } = useStore();
+  const list = state.settings.flaggedClips;
+  return useCallback(
+    (clipId: string | undefined, text: string) => {
+      if (!clipId || !CLIPS[clipId]) return;
+      const flagged = list ?? [];
+      const on = flagged.some((f) => f.id === clipId);
+      updateSettings({ flaggedClips: on ? flagged.filter((f) => f.id !== clipId) : [...flagged, { id: clipId, text }] });
+      feedback('tap');
+      Alert.alert(
+        on ? 'Taken off the list' : 'Sound flagged',
+        on ? `“${text}” is no longer marked to re-record.` : `“${text}” is on your list to re-record (Me → Sounds to fix). Long-press again to take it off.`,
+      );
+    },
+    [list, updateSettings],
+  );
+}
+
 export function PlayButtons({ text, clipId, compact }: { text: string; clipId?: string; compact?: boolean }) {
   const { state } = useStore();
   const loading = useClipLoading(clipId);
+  const flag = useFlagClip();
   return (
     <View style={{ flexDirection: 'row', gap: 10 }}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Hear ${text}`}
         onPress={() => speak(text, clipId)}
+        onLongPress={() => flag(clipId, text)}
         style={({ pressed }) => ({
           flexDirection: 'row',
           alignItems: 'center',
@@ -140,6 +166,7 @@ export function PlayButtons({ text, clipId, compact }: { text: string; clipId?: 
         accessibilityRole="button"
         accessibilityLabel={`Hear ${text} slowly`}
         onPress={() => speak(text, clipId, state.settings.slowRate)}
+        onLongPress={() => flag(clipId, text)}
         style={({ pressed }) => ({
           height: compact ? 40 : 48,
           paddingHorizontal: 16,
@@ -160,11 +187,13 @@ export function PlayButtons({ text, clipId, compact }: { text: string; clipId?: 
 /** A small round speaker button. */
 export function SpeakButton({ text, clipId }: { text: string; clipId?: string }) {
   const loading = useClipLoading(clipId);
+  const flag = useFlagClip();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`Hear ${text}`}
       onPress={() => speak(text, clipId)}
+      onLongPress={() => flag(clipId, text)}
       style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' }}
     >
       {loading ? <ActivityIndicator size="small" color={colors.accent} /> : <SpeakerIcon color={colors.accent} />}

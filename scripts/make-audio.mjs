@@ -7,7 +7,9 @@
 //
 // Arguments are unit numbers, "all", and/or "verbs". Clips go to audio/ (gitignored) and are listed in
 // audio/manifest.json. A clip is only made again if its text, voice, model or speed changed.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { originalOf } from './audio-lib.mjs';
 import { createHash } from 'node:crypto';
 import { UNITS, sentenceById, wordById, tokenText } from '../src/course/index.ts';
 import { PACK_STOPS } from '../src/course/packs.ts';
@@ -130,7 +132,10 @@ async function worker() {
       const said = /[.!?]$/.test(job.text) ? job.text : `${job.text}.`;
       writeFileSync(file, await speak(job.kind === 's' ? job.text : said));
     }
-    manifest[job.id] = { kind: job.kind, text: job.text, hash, file, uploaded: false, timings, trimmed: false };
+    // Keep the untouched take: trimming always starts from it.
+    mkdirSync(dirname(originalOf(file)), { recursive: true });
+    copyFileSync(file, originalOf(file));
+    manifest[job.id] = { kind: job.kind, text: job.text, hash, file, uploaded: false, timings, trimmed: false, trimVersion: 0 };
     writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
     done += 1;
     console.log(`${String(done).padStart(3)}/${todo.length}  ${job.text}`);

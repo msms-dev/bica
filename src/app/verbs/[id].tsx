@@ -8,12 +8,13 @@ import { useStore } from '../../engine/store.tsx';
 import { speak, speakAll } from '../../audio/speak.ts';
 import { prefetch } from '../../audio/cache.ts';
 import { BackHeader, Muted, Screen } from '../../components/ui.tsx';
-import { SpeakButton } from '../../components/bica.tsx';
+import { SpeakButton, useFlagClip } from '../../components/bica.tsx';
 import { CheatSheetIntro, FormText, IRREG, VerbLegend, WHO, WhoStrip } from '../../components/verbs.tsx';
 import { SpeakerIcon } from '../../components/icons.tsx';
 import { colors, fonts, partColor, radius } from '../../theme/tokens.ts';
 
 export default function VerbScreen() {
+  const flag = useFlagClip();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { state } = useStore();
   const v = conjugate(VERB_IDS.includes(id) ? id : VERB_IDS[0]);
@@ -109,6 +110,7 @@ export default function VerbScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={`${PERSONS[p]}, ${f.text}`}
                   onPress={() => speak(f.text, formClipId(f.text))}
+                  onLongPress={() => flag(formClipId(f.text), f.text)}
                   style={({ pressed }) => ({
                     flexDirection: 'row',
                     alignItems: 'center',

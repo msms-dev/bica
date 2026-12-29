@@ -1,156 +1,87 @@
-// Cuts the breath or gasp the voice sometimes adds after a clip, and any long silence at the end.
-// Run on the Mac, in the bica folder, after make-audio.mjs:
+// Cuts the breath or gasp the voice sometimes adds after a clip, and any long silence at the end,
+// without ever cutting into the speech itself. Run on the Mac, in the bica folder, after make-audio.mjs:
 //
 //   node scripts/trim-audio.mjs --preview   (writes 12 before/after pairs to audio-test/trim to listen to)
-//   node scripts/trim-audio.mjs             (trims every clip in audio/ and marks it for upload)
-//   node scripts/upload-audio.mjs           (re-uploads the trimmed clips)
+//   node scripts/trim-audio.mjs             (trims new clips, and re-trims older ones from their originals)
+//   node scripts/upload-audio.mjs           (uploads whatever changed)
 //
-// How it works: the clip is decoded to measure how loud each MP3 frame (about 26 ms) is. Speech is
-// the loud part. A short, quieter sound after a gap at the very end is a breath, so it goes, and
-// the file is cut a little after the last spoken frame. The MP3 itself is cut on a frame boundary,
-// so nothing is re-encoded and the voice is untouched. Already-trimmed clips are skipped.
-import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs';
-import { basename } from 'node:path';
-import { MPEGDecoder } from 'mpg123-decoder';
+// How it works: the clip is decoded to measure how loud each MP3 frame (about 26 ms) is. The speech
+// end follows soft word endings (a barely-said -e, a hushed -s) down to the room's quiet level. A short,
+// quieter burst after a real pause is a breath, and goes. Then about 260 ms of quiet is kept so the
+// clip never stops dead. The MP3 is cut on a frame boundary, so nothing is re-encoded.
+//
+// The untouched recording is kept in audio/originals/, and trimming always starts from it, so the
+// rules can change and every clip can be trimmed again. Clips trimmed before originals were kept
+// can get theirs back from ElevenLabs with scripts/recover-audio.mjs.
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { basename, dirname } from 'node:path';
+import { audioFrames, cutFrames, FRAME_MS, freeDecoder, keepFrames, measure, originalOf, TRIM_VERSION } from './audio-lib.mjs';
 
 const preview = process.argv.includes('--preview');
 const manifestPath = 'audio/manifest.json';
 if (!existsSync(manifestPath)) throw new Error('No clips yet. Run scripts/make-audio.mjs first.');
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
 
-// ---- MP3 frames ----------------------------------------------------------------------------
-const BITRATES = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320];
-const RATES = [44100, 48000, 32000];
-
-/** Byte offsets of each MPEG-1 Layer III frame. */
-export function frames(buf) {
-  let i = 0;
-  if (buf[0] === 0x49 && buf[1] === 0x44 && buf[2] === 0x33) {
-    const size = (buf[6] << 21) | (buf[7] << 14) | (buf[8] << 7) | buf[9];
-    i = 10 + size;
-  }
-  const out = [];
-  while (i + 4 <= buf.length) {
-    if (buf[i] !== 0xff || (buf[i + 1] & 0xe0) !== 0xe0) {
-      i++;
-      continue;
-    }
-    const br = BITRATES[buf[i + 2] >> 4];
-    const sr = RATES[(buf[i + 2] >> 2) & 3];
-    const pad = (buf[i + 2] >> 1) & 1;
-    if (!br || !sr) {
-      i++;
-      continue;
-    }
-    const len = Math.floor((144000 * br) / sr) + pad;
-    out.push({ start: i, len });
-    i += len;
-  }
-  return out;
+/** The untouched recording of a clip, saving it first if the clip hasn't been trimmed yet. */
+function original(m) {
+  const orig = originalOf(m.file);
+  if (existsSync(orig)) return orig;
+  if (m.trimmed) return null; // trimmed by the old rules, before originals were kept
+  mkdirSync(dirname(orig), { recursive: true });
+  copyFileSync(m.file, orig);
+  return orig;
 }
 
-/** The Xing/Info frame at the start, if any (it holds a frame count that must stay right). */
-function infoOffset(buf, f) {
-  const s = buf.toString('latin1', f.start, f.start + f.len);
-  const at = Math.max(s.indexOf('Xing'), s.indexOf('Info'));
-  return at >= 0 ? f.start + at : -1;
-}
-
-// ---- Loudness -------------------------------------------------------------------------------
-const decoder = new MPEGDecoder();
-await decoder.ready;
-
-/** RMS loudness of each 1152-sample frame. */
-async function loudness(buf) {
-  await decoder.reset();
-  const { channelData } = decoder.decode(new Uint8Array(buf));
-  const x = channelData[0];
-  const out = [];
-  for (let s = 0; s < x.length; s += 1152) {
-    let sum = 0;
-    const end = Math.min(x.length, s + 1152);
-    for (let k = s; k < end; k++) sum += x[k] * x[k];
-    out.push(Math.sqrt(sum / Math.max(1, end - s)));
-  }
-  return out;
-}
-
-/**
- * How many audio frames to keep. Speech = frames above 12% of the clip's loudest frame.
- * A final burst after a gap of 3+ quiet frames that is short (under ~0.45 s) and quieter than
- * 45% of the peak is a breath, and is cut. Then keep 3 frames (~80 ms) of tail.
- */
-export function keepFrames(rms) {
-  const peak = Math.max(...rms, 1e-9);
-  const on = rms.map((r) => r > peak * 0.12);
-  const segs = [];
-  for (let k = 0; k < on.length; k++) {
-    if (!on[k]) continue;
-    const last = segs[segs.length - 1];
-    if (last && k - last.end <= 3) last.end = k;
-    else segs.push({ start: k, end: k });
-  }
-  if (!segs.length) return rms.length;
-  while (segs.length > 1) {
-    const s = segs[segs.length - 1];
-    const loud = Math.max(...rms.slice(s.start, s.end + 1));
-    if (s.end - s.start + 1 <= 17 && loud < peak * 0.45) segs.pop();
-    else break;
-  }
-  return Math.min(rms.length, segs[segs.length - 1].end + 1 + 3);
-}
-
-async function trim(buf) {
-  const fr = frames(buf);
-  if (fr.length < 4) return null;
-  const info = infoOffset(buf, fr[0]);
-  const audio = info >= 0 ? fr.slice(1) : fr;
-  const rms = await loudness(buf);
-  // The decoder skips the Info frame, so rms[k] lines up with audio[k].
+async function trimmed(buf) {
+  const { audio } = audioFrames(buf);
+  if (audio.length < 4) return buf;
+  const { rms } = await measure(buf);
   const keep = keepFrames(rms.slice(0, audio.length));
-  if (keep >= audio.length - 1) return null;
-  const endByte = audio[keep - 1].start + audio[keep - 1].len;
-  const out = Buffer.from(buf.subarray(0, endByte));
-  if (info >= 0) {
-    // Fix the frame and byte counts in the Info header so players show the right length.
-    const flags = out.readUInt32BE(info + 4);
-    let p = info + 8;
-    if (flags & 1) {
-      out.writeUInt32BE(keep, p);
-      p += 4;
-    }
-    if (flags & 2) out.writeUInt32BE(out.length, p);
-  }
-  return { out, before: audio.length, after: keep };
+  return keep >= audio.length ? buf : cutFrames(buf, keep);
 }
 
-// ---- Run ------------------------------------------------------------------------------------
-const entries = Object.entries(manifest).filter(([, m]) => existsSync(m.file) && !m.trimmed);
+const entries = Object.entries(manifest).filter(([, m]) => existsSync(m.file) && (m.trimVersion ?? 0) < TRIM_VERSION);
+
 if (preview) {
   mkdirSync('audio-test/trim', { recursive: true });
-  const pick = [...entries.filter(([, m]) => m.kind === 'v').slice(0, 6), ...entries.filter(([, m]) => m.kind !== 'v').slice(0, 6)];
+  const ready = entries.filter(([, m]) => existsSync(originalOf(m.file)) || !m.trimmed);
+  const pick = [...ready.filter(([, m]) => m.kind === 'v').slice(0, 6), ...ready.filter(([, m]) => m.kind !== 'v').slice(0, 6)];
   for (const [id, m] of pick) {
-    const buf = readFileSync(m.file);
-    const r = await trim(buf);
+    const src = readFileSync(existsSync(originalOf(m.file)) ? originalOf(m.file) : m.file);
+    const out = await trimmed(src);
     const name = basename(m.file, '.mp3');
-    copyFileSync(m.file, `audio-test/trim/${name}-before.mp3`);
-    writeFileSync(`audio-test/trim/${name}-after.mp3`, r ? r.out : buf);
-    console.log(`${id}: ${r ? `${r.before} → ${r.after} frames (cut ${((r.before - r.after) * 26).toFixed(0)} ms)` : 'nothing to cut'}`);
+    writeFileSync(`audio-test/trim/${name}-before.mp3`, src);
+    writeFileSync(`audio-test/trim/${name}-after.mp3`, out);
+    const cut = audioFrames(src).audio.length - audioFrames(out).audio.length;
+    console.log(`${id.padEnd(24)} cut ${Math.round(cut * FRAME_MS)} ms`);
   }
   console.log('Listen with: open audio-test/trim');
 } else {
-  let cut = 0;
-  for (const [, m] of entries) {
-    const buf = readFileSync(m.file);
-    const r = await trim(buf);
-    if (r) {
-      writeFileSync(m.file, r.out);
+  let changed = 0;
+  const noOriginal = [];
+  for (const [id, m] of entries) {
+    const orig = original(m);
+    if (!orig) {
+      noOriginal.push(id);
+      continue;
+    }
+    const out = await trimmed(readFileSync(orig));
+    const now = readFileSync(m.file);
+    if (!out.equals(now)) {
+      writeFileSync(m.file, out);
       m.uploaded = false;
-      cut++;
+      changed++;
     }
     m.trimmed = true;
+    m.trimVersion = TRIM_VERSION;
   }
   writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
-  console.log(`Trimmed ${cut} of ${entries.length} clips. Now run: node scripts/upload-audio.mjs`);
+  console.log(`Trimmed ${changed} of ${entries.length - noOriginal.length} clips.`);
+  if (noOriginal.length) {
+    console.log(`\n${noOriginal.length} clips were trimmed by the old rules and have no original saved yet.`);
+    console.log('Get the originals back from ElevenLabs (free), then trim again:');
+    console.log('  ELEVENLABS_API_KEY=$(cat ~/.secrets/elevenlabs_key) node scripts/recover-audio.mjs');
+    console.log('  node scripts/trim-audio.mjs');
+  } else console.log('Now run: node scripts/upload-audio.mjs');
 }
-decoder.free();
+freeDecoder();

@@ -14,6 +14,8 @@ export type Settings = {
   verbIntroSeen?: number;
   /** When the welcome tour was last finished or skipped. */
   tourSeen?: number;
+  /** Recorded clips you long-pressed because they sound wrong, to re-record on the Mac. */
+  flaggedClips?: { id: string; text: string }[];
 };
 
 export type LearnerState = {

@@ -15,7 +15,7 @@ import { useStore } from '../../engine/store.tsx';
 import { streakDays, XP } from '../../engine/learner.ts';
 import { Button, Muted, Screen } from '../../components/ui.tsx';
 import { Guarda, GuardaSays, LessonGuarda } from '../../components/Guarda.tsx';
-import { Choice, PartTag, PlayButtons, SentenceView, SpotPart, TileBuilder, WordCard, meaningOptions, quizzable } from '../../components/bica.tsx';
+import { Choice, PartTag, useFlagClip, PlayButtons, SentenceView, SpotPart, TileBuilder, WordCard, meaningOptions, quizzable } from '../../components/bica.tsx';
 import type { Concept, Part, Stop } from '../../course/types.ts';
 import { SayIt } from '../../components/SayIt.tsx';
 import { PACK_NAMES, packSwaps } from '../../course/packs.ts';
@@ -379,6 +379,7 @@ const taughtWords = (stop: Stop) => shownWords(stop).filter(quizzable);
 
 /** One verb in one tense: every person, the ending in colour, the English beside it. */
 function FormsTable({ verbId, tense }: { verbId: string; tense: Tense }) {
+  const flag = useFlagClip();
   const v = conjugate(verbId);
   const t = TENSES.find((x) => x.id === tense)!;
   return (
@@ -394,6 +395,7 @@ function FormsTable({ verbId, tense }: { verbId: string; tense: Tense }) {
             accessibilityRole="button"
             accessibilityLabel={`${PERSONS[p]} ${f.text}`}
             onPress={() => void speak(f.text, formClipId(f.text))}
+            onLongPress={() => flag(formClipId(f.text), f.text)}
             style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, borderTopWidth: 1, borderTopColor: colors.surfaceInset }}
           >
             <Text style={{ width: 120, fontFamily: fonts.sansMedium, fontSize: 13, color: colors.muted }}>{v.impersonal ? 'it' : PERSONS[p]}</Text>

@@ -9,7 +9,7 @@ import { sentenceById, wordById } from '../course/index.ts';
 import type { IdeaPage, Part, Visual } from '../course/types.ts';
 import { colors, fonts, partColor, radius } from '../theme/tokens.ts';
 import { Muted } from './ui.tsx';
-import { Choice, PlayButtons } from './bica.tsx';
+import { Choice, PlayButtons, useFlagClip } from './bica.tsx';
 import { FormText, ENDING, IRREG } from './verbs.tsx';
 import { GuardaSays } from './Guarda.tsx';
 import { SpeakerIcon } from './icons.tsx';
@@ -65,6 +65,7 @@ const PEOPLE = [
 
 /** comer for each person: the pronoun in grey (you can leave it out), the ending in orange. */
 function WhoEnding() {
+  const flag = useFlagClip();
   const forms = conjugate('comer').forms.present;
   const [on, setOn] = useState<number | null>(null);
   return (
@@ -80,6 +81,7 @@ function WhoEnding() {
               setOn(p);
               void speak(f.text, formClipId(f.text));
             }}
+            onLongPress={() => flag(formClipId(f.text), f.text)}
             style={{
               flexDirection: 'row',
               alignItems: 'center',
@@ -112,6 +114,7 @@ const FAMILIES = [
 ];
 
 function Families() {
+  const flag = useFlagClip();
   return (
     <View style={{ flexDirection: 'row', gap: 8 }}>
       {FAMILIES.map((f) => (
@@ -120,6 +123,7 @@ function Families() {
           accessibilityRole="button"
           accessibilityLabel={`${f.inf.text}, ${f.en}`}
           onPress={() => void speak(f.inf.text, f.clip)}
+          onLongPress={() => flag(f.clip, f.inf.text)}
           style={{ flex: 1, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 10, alignItems: 'center', gap: 4 }}
         >
           <Text style={{ fontFamily: fonts.sansSemi, fontSize: 18, color: ENDING }}>{f.fam}</Text>
@@ -166,6 +170,7 @@ const RULE_BREAKERS = [
 ];
 
 function IrregularPeek() {
+  const flag = useFlagClip();
   return (
     <View style={box}>
       <View style={{ flexDirection: 'row' }}>
@@ -179,6 +184,7 @@ function IrregularPeek() {
           accessibilityRole="button"
           accessibilityLabel={`${r.inf}, ${r.en}: eu ${r.real}`}
           onPress={() => void speak(r.real, formClipId(r.real))}
+          onLongPress={() => flag(formClipId(r.real), r.real)}
           style={{ flexDirection: 'row', alignItems: 'center', minHeight: 40, borderTopWidth: 1, borderTopColor: colors.surfaceInset }}
         >
           <View style={{ flex: 1.3 }}>
@@ -194,11 +200,13 @@ function IrregularPeek() {
 }
 
 function Article() {
+  const flag = useFlagClip();
   const cell = (little: string, noun: string, en: string, part: 'm' | 'f', clip?: string) => (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${little} ${noun}, ${en}`}
       onPress={() => void speak(`${little} ${noun}`, clip)}
+      onLongPress={() => flag(clip, `${little} ${noun}`)}
       style={{ flex: 1, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 10, gap: 2 }}
     >
       <Text style={{ fontFamily: fonts.serif, fontSize: 20 }}>
@@ -267,6 +275,7 @@ const PRONOUN_EXAMPLES = [
 ];
 
 function PronounList() {
+  const flag = useFlagClip();
   return (
     <View style={box}>
       {PRONOUN_EXAMPLES.map((p) => {
@@ -277,6 +286,7 @@ function PronounList() {
             accessibilityRole="button"
             accessibilityLabel={`${p.pt}, ${p.en}: ${s.pt}`}
             onPress={() => void speak(s.pt, s.id)}
+            onLongPress={() => flag(s.id, s.pt)}
             style={{ flexDirection: 'row', alignItems: 'center', minHeight: 50, borderTopWidth: 1, borderTopColor: colors.surfaceInset, gap: 10 }}
           >
             <View style={{ width: 92 }}>
@@ -320,11 +330,13 @@ function LittleKinds() {
 
 /** A row you tap to hear: Portuguese on the left, English beside it. */
 function HearRow({ pt, en, clip, note }: { pt: string; en: string; clip?: string; note?: string }) {
+  const flag = useFlagClip();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${pt}, ${en}`}
       onPress={() => void speak(pt, clip)}
+      onLongPress={() => flag(clip, pt)}
       style={{ flexDirection: 'row', alignItems: 'center', minHeight: 46, borderTopWidth: 1, borderTopColor: colors.surfaceInset, gap: 10 }}
     >
       <View style={{ flex: 1 }}>
@@ -361,11 +373,13 @@ const SOUNDS = [
 ];
 
 function SerEstar() {
+  const flag = useFlagClip();
   const card = (title: string, pt: string, en: string, why: string, clip?: string) => (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${pt}, ${en}`}
       onPress={() => void speak(pt, clip)}
+      onLongPress={() => flag(clip, pt)}
       style={{ flex: 1, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 12, gap: 4 }}
     >
       <Text style={{ fontFamily: fonts.sansSemi, fontSize: 12, color: partColor.verb.ink }}>{title}</Text>
@@ -383,6 +397,7 @@ function SerEstar() {
 }
 
 function SerForms() {
+  const flag = useFlagClip();
   const v = conjugate('ser');
   const who = ['eu (I)', 'tu (you)', 'ele / ela (he / she / it)', 'nós (we)', 'eles / elas (they)'];
   return (
@@ -393,6 +408,7 @@ function SerForms() {
             key={p}
             accessibilityRole="button"
             onPress={() => void speak(f.text, formClipId(f.text))}
+            onLongPress={() => flag(formClipId(f.text), f.text)}
             style={{ flexDirection: 'row', alignItems: 'center', minHeight: 42, borderTopWidth: p ? 1 : 0, borderTopColor: colors.surfaceInset }}
           >
             <Text style={{ width: 170, fontFamily: fonts.sansMedium, fontSize: 13, color: colors.muted }}>{who[p]}</Text>

@@ -1,7 +1,7 @@
 // Me: progress and settings.
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
-import { Text, View } from 'react-native';
+import { Share, Text, View } from 'react-native';
 import { ALL_STOPS } from '../../course/index.ts';
 import { useStore } from '../../engine/store.tsx';
 import { streakDays, xpTotal } from '../../engine/learner.ts';
@@ -115,6 +115,41 @@ export default function MeScreen() {
           options={reminderTimes.map((t) => ({ value: t, label: t === 'off' ? 'Off' : t }))}
         />
         {reminderNote ? <Muted>{reminderNote}</Muted> : null}
+      </View>
+
+      <View style={card}>
+        <Text style={h}>Sounds to fix</Text>
+        <Muted>
+          Long-press Hear it (or a verb form) when a recording sounds wrong, ends too soon or isn’t clear. It goes on this list; send
+          the list to your Mac and re-record them there.
+        </Muted>
+        {(s.flaggedClips ?? []).length ? (
+          <>
+            {(s.flaggedClips ?? []).map((f) => (
+              <Text key={f.id} style={{ fontFamily: fonts.sans, fontSize: 15, color: colors.ink }}>
+                {f.text}
+              </Text>
+            ))}
+            <Button
+              label={`Send the list (${(s.flaggedClips ?? []).length})`}
+              onPress={() => {
+                const list = s.flaggedClips ?? [];
+                void Share.share({
+                  message: [
+                    'Bica sounds to fix:',
+                    ...list.map((f) => `• ${f.text}`),
+                    '',
+                    'In the bica folder on the Mac:',
+                    `node scripts/check-audio.mjs --flags=${list.map((f) => f.id).join(',')}`,
+                  ].join('\n'),
+                });
+              }}
+            />
+            <Button kind="secondary" label="Clear the list" onPress={() => updateSettings({ flaggedClips: [] })} />
+          </>
+        ) : (
+          <Muted>Nothing flagged.</Muted>
+        )}
       </View>
 
       <View style={card}>
