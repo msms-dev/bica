@@ -9,7 +9,7 @@ import { sentenceById, wordById } from '../course/index.ts';
 import type { IdeaPage, Part, Visual } from '../course/types.ts';
 import { colors, fonts, partColor, radius } from '../theme/tokens.ts';
 import { Muted } from './ui.tsx';
-import { Choice, PlayButtons, useFlagClip } from './bica.tsx';
+import { Choice, noFullStop, PlayButtons, useFlagClip } from './bica.tsx';
 import { FormText, ENDING, IRREG } from './verbs.tsx';
 import { GuardaSays } from './Guarda.tsx';
 import { SpeakerIcon } from './icons.tsx';
@@ -294,7 +294,7 @@ function PronounList() {
               <Text style={{ fontFamily: fonts.sans, fontSize: 11, color: colors.muted }}>{p.en}</Text>
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: fonts.serif, fontSize: 16, color: colors.ink }}>{s.pt}</Text>
+              <Text style={{ fontFamily: fonts.serif, fontSize: 16, color: colors.ink }}>{noFullStop(s.pt)}</Text>
               <Text style={{ fontFamily: fonts.sans, fontSize: 12, color: colors.muted }}>{s.en}</Text>
             </View>
             <SpeakerIcon color={colors.border} size={16} />
@@ -340,7 +340,7 @@ function HearRow({ pt, en, clip, note }: { pt: string; en: string; clip?: string
       style={{ flexDirection: 'row', alignItems: 'center', minHeight: 46, borderTopWidth: 1, borderTopColor: colors.surfaceInset, gap: 10 }}
     >
       <View style={{ flex: 1 }}>
-        <Text style={{ fontFamily: fonts.serif, fontSize: 18, color: colors.ink }}>{pt}</Text>
+        <Text style={{ fontFamily: fonts.serif, fontSize: 18, color: colors.ink }}>{noFullStop(pt)}</Text>
         <Text style={{ fontFamily: fonts.sans, fontSize: 12, color: colors.muted }}>{en}</Text>
       </View>
       {note ? <Text style={{ maxWidth: 140, fontFamily: fonts.sans, fontSize: 12, color: colors.inkSoft, textAlign: 'right' }}>{note}</Text> : null}
@@ -383,7 +383,7 @@ function SerEstar() {
       style={{ flex: 1, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 12, gap: 4 }}
     >
       <Text style={{ fontFamily: fonts.sansSemi, fontSize: 12, color: partColor.verb.ink }}>{title}</Text>
-      <Text style={{ fontFamily: fonts.serif, fontSize: 20, color: colors.ink }}>{pt}</Text>
+      <Text style={{ fontFamily: fonts.serif, fontSize: 20, color: colors.ink }}>{noFullStop(pt)}</Text>
       <Text style={{ fontFamily: fonts.sans, fontSize: 13, color: colors.inkSoft }}>{en}</Text>
       <Text style={{ fontFamily: fonts.sans, fontSize: 12, color: colors.muted }}>{why}</Text>
     </Pressable>

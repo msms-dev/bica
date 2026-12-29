@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 import type { Sentence, UnitEntry } from '../course/index.ts';
 import { useStore } from '../engine/store.tsx';
 import { colors, fonts, radius } from '../theme/tokens.ts';
-import { SentenceView } from './bica.tsx';
+import { noFullStop, SentenceView } from './bica.tsx';
 
 export function UnitBanner({ unit, sentence }: { unit: UnitEntry; sentence?: Sentence }) {
   const { state } = useStore();
@@ -28,7 +28,7 @@ export function UnitBanner({ unit, sentence }: { unit: UnitEntry; sentence?: Sen
         </View>
       ) : (
         <View style={{ backgroundColor: colors.surface, borderRadius: radius.md, padding: 12, gap: 4 }}>
-          <Text style={{ fontFamily: fonts.serif, fontSize: 17, color: colors.ink }}>{unit.preview.pt}</Text>
+          <Text style={{ fontFamily: fonts.serif, fontSize: 17, color: colors.ink }}>{noFullStop(unit.preview.pt)}</Text>
           <Text style={{ fontFamily: fonts.sans, fontSize: 13, color: colors.muted }}>{unit.preview.en}</Text>
         </View>
       )}

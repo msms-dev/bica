@@ -74,7 +74,9 @@ export function SentenceView({
         const dim = highlight !== undefined && !lit && !saying;
         const on = lit || saying;
         // Punctuation written straight after this word (a full stop, comma or ?), shown beside its brick.
-        const after = sentence.pt.slice(spans[i].end, spans[i + 1]?.start ?? sentence.pt.length).replace(/[^.,?!;:]/g, '');
+        // A full stop at the very end isn't shown (? and ! are).
+        const raw = sentence.pt.slice(spans[i].end, spans[i + 1]?.start ?? sentence.pt.length).replace(/[^.,?!;:]/g, '');
+        const after = i === spans.length - 1 ? raw.replace(/\./g, '') : raw;
         return (
           <View key={i} style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
           <Pressable
@@ -118,6 +120,9 @@ export function SentenceView({
  * Long-press any Hear it (or a verb form) to flag a recorded clip that sounds wrong. The list is in
  * Me → Sounds to fix, ready to send to the Mac for re-recording. Long-press again to unflag.
  */
+/** Portuguese text as shown: no full stop at the end (a final ? or ! stays). */
+export const noFullStop = (t: string) => t.replace(/(?<!\.)\.\s*$/, '');
+
 export function useFlagClip() {
   const { state, updateSettings } = useStore();
   const list = state.settings.flaggedClips;
@@ -277,7 +282,8 @@ export function TileBuilder({
   onDone: (correct: boolean) => void;
 }) {
   const target = tokensOf(sentence);
-  const ending = (sentence.pt.trim().match(/[?!.]+$/) ?? [''])[0];
+  // Show a final ? or ! after the tiles, but not a full stop.
+  const ending = (sentence.pt.trim().match(/[?!.]+$/) ?? [''])[0].replace(/\./g, '');
   const tiles = useMemo(() => {
     const t = target.map((text, i) => ({ text, i }));
     const sh = shuffle(t, seedOf(sentence.id) + SALT);
@@ -349,7 +355,7 @@ export function TileBuilder({
             <Text style={{ fontFamily: fonts.sansSemi, fontSize: 16, color: checked ? colors.good : colors.bad }}>
               {checked ? 'Muito bem!' : 'Not quite.'}
             </Text>
-            <Text style={{ fontFamily: fonts.serif, fontSize: 18, color: colors.ink }}>{sentence.pt}</Text>
+            <Text style={{ fontFamily: fonts.serif, fontSize: 18, color: colors.ink }}>{noFullStop(sentence.pt)}</Text>
             <Muted>{sentence.en}</Muted>
           </View>
           <Button label="Continue" onPress={() => onDone(checked)} />
