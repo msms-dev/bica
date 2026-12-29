@@ -74,21 +74,32 @@ export function cutFrames(buf, keep) {
 
 // ---- Loudness -------------------------------------------------------------------------------
 let decoder = null;
+let ready = null;
+/** One decoder, used by one caller at a time (make-audio records three clips at once). */
+let queue = Promise.resolve();
 async function dec() {
-  if (!decoder) {
+  if (!ready) {
     decoder = new MPEGDecoder();
-    await decoder.ready;
+    ready = decoder.ready;
   }
+  await ready;
   await decoder.reset();
   return decoder;
 }
 export function freeDecoder() {
   decoder?.free();
   decoder = null;
+  ready = null;
 }
 
 /** RMS loudness of each 1152-sample frame, plus the loudest single sample and how many samples hit the ceiling. */
-export async function measure(buf) {
+export function measure(buf) {
+  const run = queue.then(() => measureNow(buf));
+  queue = run.catch(() => {});
+  return run;
+}
+
+async function measureNow(buf) {
   const d = await dec();
   const { channelData, sampleRate } = d.decode(new Uint8Array(buf));
   const x = channelData[0] ?? new Float32Array();
