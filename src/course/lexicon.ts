@@ -31,7 +31,7 @@ export const LEXICON: Word[] = [
 
   // Adjectives (masculine singular)
   { id: 'frio', pt: 'frio', en: 'cold', part: 'adjective', feminine: 'fria' },
-  { id: 'quente', pt: 'quente', en: 'hot, warm', part: 'adjective', note: 'Ends in -e, so it is the same for o and a words.' },
+  { id: 'quente', pt: 'quente', en: 'hot, warm', part: 'adjective', note: 'Ends in -e, so it stays the same with masculine and feminine words: café quente, sopa quente.' },
   { id: 'bom', pt: 'bom', en: 'good', part: 'adjective', feminine: 'boa', plural: 'bons' },
   { id: 'obrigado', pt: 'obrigado', en: 'thank you (literally "obliged")', part: 'adjective', feminine: 'obrigada', note: 'A man says obrigado, a woman says obrigada.' },
 
@@ -60,6 +60,9 @@ export const LEXICON: Word[] = [
   { id: 'tu', pt: 'tu', en: 'you (to a friend)', part: 'pronoun' },
   { id: 'ele', pt: 'ele', en: 'he', part: 'pronoun', feminine: 'ela' },
   { id: 'nos', pt: 'nós', en: 'we', part: 'pronoun' },
+  { id: 'ela', pt: 'ela', en: 'she', part: 'pronoun' },
+  { id: 'eles', pt: 'eles', en: 'they (men, or a mixed group)', part: 'pronoun' },
+  { id: 'elas', pt: 'elas', en: 'they (all women)', part: 'pronoun' },
   { id: 'ser', pt: 'ser', en: 'to be (what something is)', part: 'verb', note: 'eu sou, tu és, ele/ela é, nós somos, eles/elas são' },
   { id: 'o', pt: 'o', en: 'the', part: 'little', feminine: 'a', plural: 'os', note: 'o for masculine words, a for feminine. Plural: os, as.' },
   { id: 'e', pt: 'e', en: 'and', part: 'little' },
@@ -236,6 +239,9 @@ export const LEXICON: Word[] = [
   { id: 'colega', pt: 'colega', en: 'colleague', part: 'noun', gender: 'm', packs: ['work'], note: 'The same word for men and women: o colega, a colega.' },
   { id: 'longo', pt: 'longo', en: 'long', part: 'adjective', feminine: 'longa' },
   { id: 'ocupado', pt: 'ocupado', en: 'busy', part: 'adjective', feminine: 'ocupada' },
+  { id: 'abrir', pt: 'abrir', en: 'to open', part: 'verb' },
+  { id: 'partir', pt: 'partir', en: 'to leave, to break', part: 'verb' },
+  { id: 'decidir', pt: 'decidir', en: 'to decide', part: 'verb' },
 ];
 
 export const wordById: Record<string, Word> = Object.fromEntries(LEXICON.map((w) => [w.id, w]));

@@ -308,6 +308,9 @@ const EN: Record<string, [string, string, string, string]> = {
   desejar: ['wish', 'wishes', 'wished', 'wishing'],
   sair: ['leave', 'leaves', 'left', 'leaving'],
   viajar: ['travel', 'travels', 'travelled', 'travelling'],
+  abrir: ['open', 'opens', 'opened', 'opening'],
+  partir: ['leave', 'leaves', 'left', 'leaving'],
+  decidir: ['decide', 'decides', 'decided', 'deciding'],
 };
 
 const WHO_EN = ['I', 'you', 'he / she', 'we', 'they'];

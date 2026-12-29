@@ -17,7 +17,7 @@ export type Settings = {
 };
 
 export type LearnerState = {
-  v: 3;
+  v: 4;
   /** Stop id → when it was finished. */
   stops: Record<string, number>;
   /** Word id → memory. */
@@ -30,7 +30,7 @@ export type LearnerState = {
 };
 
 export const initialState: LearnerState = {
-  v: 3,
+  v: 4,
   stops: {},
   words: {},
   sentences: {},
@@ -48,6 +48,22 @@ const V3_STOPS: Record<string, string> = Object.fromEntries(
   [3, 4, 5, 6, 7, 8, 9, 10].map((n) => [`0.${n}`, `0.${n + 1}`]),
 );
 
+/**
+ * Version 4 reordered Unit 0 into nine stops: describing words merged with "come after",
+ * "eu is often dropped" moved next to pronouns, and the whole sentence merged with building it.
+ */
+const V4_STOPS: Record<string, string> = { '0.6': '0.7', '0.7': '0.9', '0.9': '0.4', '0.10': '0.6', '0.11': '0.9' };
+
+/** Move finished stops to their new ids. Two old stops merged into one keep the earlier finish. */
+export function renumber(stops: Record<string, number>, map: Record<string, string>): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [id, t] of Object.entries(stops)) {
+    const to = map[id] ?? id;
+    out[to] = out[to] === undefined ? t : Math.min(out[to], t);
+  }
+  return out;
+}
+
 export function migrate(raw: unknown): LearnerState {
   const s = (raw ?? {}) as Partial<Omit<LearnerState, 'v'>> & { v?: number };
   let stops = s.stops ?? {};
@@ -57,11 +73,12 @@ export function migrate(raw: unknown): LearnerState {
   if ((s.v ?? 1) < 3) {
     stops = Object.fromEntries(Object.entries(stops).map(([id, t]) => [V3_STOPS[id] ?? id, t]));
   }
+  if ((s.v ?? 1) < 4) stops = renumber(stops, V4_STOPS);
   return {
     ...initialState,
     ...s,
     stops,
-    v: 3,
+    v: 4,
     settings: { ...initialState.settings, ...(s.settings ?? {}) },
   };
 }

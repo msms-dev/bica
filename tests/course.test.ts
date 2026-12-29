@@ -92,7 +92,7 @@ test('every theme sentence belongs to a real stop and is unique to its theme', a
 
 test('building-block stops come first, one per kind of word, and every spot sentence has that kind of word', () => {
   const blocks = ALL_STOPS.filter((s) => s.concept);
-  assert.deepEqual(blocks.map((s) => s.id), ['0.1', '0.2', '0.3', '0.4', '0.5', '0.6']);
+  assert.deepEqual(blocks.map((s) => s.id), ['0.1', '0.2', '0.3', '0.4', '0.5', '0.7']);
   assert.equal(new Set(blocks.map((s) => s.concept!.part)).size, 5);
   for (const stop of blocks) {
     const c = stop.concept!;

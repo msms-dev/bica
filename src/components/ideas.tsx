@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { speak } from '../audio/speak.ts';
 import { conjugate, formClipId, type Form } from '../course/verbs.ts';
-import { wordById } from '../course/index.ts';
+import { sentenceById, wordById } from '../course/index.ts';
 import type { IdeaPage, Part, Visual } from '../course/types.ts';
 import { colors, fonts, partColor, radius } from '../theme/tokens.ts';
 import { Muted } from './ui.tsx';
@@ -215,18 +215,117 @@ function Article() {
     <View style={{ gap: 8 }}>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {cell('o', 'café', 'the coffee', 'm', 'cafe')}
-        {cell('a', 'sopa', 'the soup', 'f', 'sopa')}
+        {cell('a', 'água', 'the water', 'f', 'agua')}
       </View>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {cell('um', 'café', 'a coffee', 'm')}
-        {cell('uma', 'sopa', 'a soup', 'f')}
+        {cell('uma', 'água', 'a water', 'f')}
       </View>
+    </View>
+  );
+}
+
+/** frio, fria, frios, frias: the ending follows the noun. */
+function Agreement() {
+  const rows = [
+    { little: 'o', noun: 'café', adj: 'fri', end: 'o', en: 'the cold coffee', who: 'masculine' },
+    { little: 'a', noun: 'água', adj: 'fri', end: 'a', en: 'the cold water', who: 'feminine' },
+    { little: 'os', noun: 'cafés', adj: 'fri', end: 'os', en: 'the cold coffees', who: 'masculine, more than one' },
+    { little: 'as', noun: 'águas', adj: 'fri', end: 'as', en: 'the cold waters', who: 'feminine, more than one' },
+  ];
+  return (
+    <View style={box}>
+      {rows.map((r) => (
+        <Pressable
+          key={r.end}
+          accessibilityRole="button"
+          accessibilityLabel={`${r.little} ${r.noun} ${r.adj}${r.end}, ${r.en}`}
+          onPress={() => void speak(`${r.little} ${r.noun} ${r.adj}${r.end}`)}
+          style={{ flexDirection: 'row', alignItems: 'center', minHeight: 46, borderTopWidth: 1, borderTopColor: colors.surfaceInset, gap: 8 }}
+        >
+          <Text style={{ flex: 1, fontFamily: fonts.serif, fontSize: 20 }}>
+            <Text style={{ color: partColor.little.ink }}>{r.little} </Text>
+            <Text style={{ color: partColor.noun.ink }}>{r.noun} </Text>
+            <Text style={{ color: partColor.adjective.ink }}>{r.adj}</Text>
+            <Text style={{ color: partColor.adjective.ink, backgroundColor: partColor.adjective.fill, fontFamily: fonts.sansSemi }}>{r.end}</Text>
+          </Text>
+          <Text style={{ width: 128, fontFamily: fonts.sans, fontSize: 12, color: colors.muted }}>{r.who}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+const PRONOUN_EXAMPLES = [
+  { pt: 'eu', en: 'I', sentence: 's0-i-like-coffee' },
+  { pt: 'tu', en: 'you (a friend)', sentence: 's0-tu-gostas' },
+  { pt: 'ele', en: 'he', sentence: 's0-ele-come' },
+  { pt: 'ela', en: 'she', sentence: 's0-ela-carne' },
+  { pt: 'nós', en: 'we', sentence: 's0-nos-pao' },
+  { pt: 'eles', en: 'they (men or mixed)', sentence: 's0-eles-fruta' },
+  { pt: 'elas', en: 'they (all women)', sentence: 's0-elas-agua' },
+];
+
+function PronounList() {
+  return (
+    <View style={box}>
+      {PRONOUN_EXAMPLES.map((p) => {
+        const s = sentenceById[p.sentence];
+        return (
+          <Pressable
+            key={p.pt}
+            accessibilityRole="button"
+            accessibilityLabel={`${p.pt}, ${p.en}: ${s.pt}`}
+            onPress={() => void speak(s.pt, s.id)}
+            style={{ flexDirection: 'row', alignItems: 'center', minHeight: 50, borderTopWidth: 1, borderTopColor: colors.surfaceInset, gap: 10 }}
+          >
+            <View style={{ width: 92 }}>
+              <Text style={{ fontFamily: fonts.serif, fontSize: 19, color: partColor.pronoun.ink }}>{p.pt}</Text>
+              <Text style={{ fontFamily: fonts.sans, fontSize: 11, color: colors.muted }}>{p.en}</Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: fonts.serif, fontSize: 16, color: colors.ink }}>{s.pt}</Text>
+              <Text style={{ fontFamily: fonts.sans, fontSize: 12, color: colors.muted }}>{s.en}</Text>
+            </View>
+            <SpeakerIcon color={colors.border} size={16} />
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+const LITTLE_KINDS = [
+  { name: 'articles', what: 'the, a', words: 'o, a, os, as, um, uma' },
+  { name: 'prepositions', what: 'of, in, with, for', words: 'de, em, com, para, por' },
+  { name: 'conjunctions', what: 'and, but, if', words: 'e, mas, se, que' },
+  { name: 'adverbs', what: 'not, very, today', words: 'não, muito, hoje, já' },
+];
+
+function LittleKinds() {
+  return (
+    <View style={box}>
+      {LITTLE_KINDS.map((k) => (
+        <View key={k.name} style={{ flexDirection: 'row', minHeight: 44, alignItems: 'center', borderTopWidth: 1, borderTopColor: colors.surfaceInset, gap: 10 }}>
+          <View style={{ width: 112 }}>
+            <Text style={{ fontFamily: fonts.sansSemi, fontSize: 14, color: partColor.little.ink }}>{k.name}</Text>
+            <Text style={{ fontFamily: fonts.sans, fontSize: 11, color: colors.muted }}>{k.what}</Text>
+          </View>
+          <Text style={{ flex: 1, fontFamily: fonts.serif, fontSize: 17, color: colors.ink }}>{k.words}</Text>
+        </View>
+      ))}
     </View>
   );
 }
 
 export function IdeaVisual({ visual }: { visual: Visual }) {
   switch (visual) {
+    case 'agreement':
+      return <Agreement />;
+    case 'pronounList':
+      return <PronounList />;
+    case 'littleKinds':
+      return <LittleKinds />;
     case 'article':
       return <Article />;
     case 'whoEnding':
@@ -334,7 +433,9 @@ export function visualClips(visual?: Visual): string[] {
     case 'irregularPeek':
       return RULE_BREAKERS.map((r) => formClipId(r.real));
     case 'article':
-      return ['cafe', 'sopa'];
+      return ['cafe', 'agua'];
+    case 'pronounList':
+      return PRONOUN_EXAMPLES.map((p) => p.sentence);
     default:
       return [];
   }
