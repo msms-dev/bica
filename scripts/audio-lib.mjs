@@ -3,7 +3,7 @@
 import { MPEGDecoder } from 'mpg123-decoder';
 
 /** Bumped when the trimming rules change, so trim-audio.mjs re-trims every clip from its original. */
-export const TRIM_VERSION = 3;
+export const TRIM_VERSION = 4;
 /** Where the untouched recording of a clip is kept. */
 export const originalOf = (file) => file.replace(/^audio\//, 'audio/originals/');
 
@@ -179,7 +179,7 @@ export const TAIL_FRAMES = 10;
 /**
  * Where a faint sound starts again after the speech has gone quiet: usually a soft breath, too quiet
  * to look like speech (around 1–3% of the voice's loudest). -1 if the quiet just carries on.
- * Silence here is under 0.8% of the peak; the sound must come after at least 2 silent frames.
+ * Silence here is under 0.8% of the peak; the sound must come after 50 ms of silence and last 80 ms.
  */
 export function softBreathAt(rms, end) {
   const peak = Math.max(...rms, 1e-9);
@@ -188,16 +188,31 @@ export function softBreathAt(rms, end) {
   while (k < rms.length && rms[k] > silent) k++; // the word dying away
   const quietFrom = k;
   while (k < rms.length && rms[k] <= silent) k++;
-  return k < rms.length && k - quietFrom >= 2 ? k : -1;
+  if (k >= rms.length || k - quietFrom < 2) return -1; // needs 50 ms of real silence first
+  // …and must last 80 ms or more, so a click or a blip in the silence doesn't count.
+  let len = 0;
+  while (k + len < rms.length && rms[k + len] > silent) len++;
+  return len >= 3 ? k : -1;
 }
 
-/** How many frames to keep when trimming. Never cuts into speech or its soft ending, and keeps no breath. */
-export function keepFrames(rms, minEnd = 0) {
+/**
+ * Where a breath at the end starts, as a frame index, or -1 if there is none: either a short, quieter
+ * burst after a real pause, or a faint sound that starts again after the silence.
+ */
+export function breathStart(rms, minEnd = 0) {
   const { end, breathAt } = speechEnd(rms, minEnd);
-  let stop = breathAt >= 0 ? breathAt - 1 : rms.length;
   const soft = softBreathAt(rms, end);
-  if (soft >= 0) stop = Math.min(stop, soft);
-  return Math.max(1, Math.min(rms.length, stop, end + TAIL_FRAMES));
+  const at = [breathAt >= 0 ? breathAt - 1 : -1, soft].filter((k) => k >= 0);
+  return at.length ? Math.min(...at) : -1;
+}
+
+/**
+ * How many frames to keep when trimming. A clip is only trimmed if it ends with a breath: then it is
+ * cut where the breath starts, keeping the word and the silence after it. Otherwise it is left whole.
+ */
+export function keepFrames(rms, minEnd = 0) {
+  const at = breathStart(rms, minEnd);
+  return at >= 0 ? Math.max(1, at) : rms.length;
 }
 
 // ---- Comparing what was said with what should be said ----------------------------------------------

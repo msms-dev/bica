@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 // @ts-expect-error plain JS script module
-import { keepFrames, speechEnd, similarity, TAIL_FRAMES } from '../scripts/audio-lib.mjs';
+import { keepFrames, speechEnd, similarity } from '../scripts/audio-lib.mjs';
 
 const word = (n: number, level = 0.5) => Array(n).fill(level);
 const quiet = (n: number) => Array(n).fill(0.002);
@@ -11,7 +11,7 @@ test('a soft word ending (a hushed -e or -sh) is kept, not trimmed as a breath',
   const rms = [...quiet(5), ...word(20), ...word(6, 0.025), ...quiet(30)];
   const { end } = speechEnd(rms);
   assert.ok(end >= 31, `ends at ${end}, should include the soft tail ending at 31`);
-  assert.equal(keepFrames(rms), 31 + TAIL_FRAMES);
+  assert.equal(keepFrames(rms), rms.length, 'no breath, so nothing is trimmed');
 });
 
 test('a breath after a real pause is cut, with quiet kept before it', () => {
@@ -19,13 +19,13 @@ test('a breath after a real pause is cut, with quiet kept before it', () => {
   const { breathAt } = speechEnd(rms);
   assert.equal(breathAt, 37);
   const keep = keepFrames(rms);
-  assert.ok(keep <= 36 && keep >= 25 + 8, `keeps ${keep}`);
+  assert.equal(keep, 36, 'cut where the breath starts, keeping the silence before it');
 });
 
 test('a second loud word after a pause is speech, not a breath', () => {
   const rms = [...quiet(5), ...word(20), ...quiet(12), ...word(10, 0.4), ...quiet(20)];
   assert.equal(speechEnd(rms).breathAt, -1);
-  assert.ok(keepFrames(rms) >= 47);
+  assert.equal(keepFrames(rms), rms.length);
 });
 
 test('speech-to-text comparison ignores accents, punctuation, numbers and a dropped article', () => {
@@ -39,7 +39,7 @@ test('a quieter last word after a pause is never cut when the timings say it is 
   // "Quanto ... custa?": the second word is short and quiet, after a pause.
   const rms = [...quiet(5), ...word(15), ...quiet(11), ...word(10, 0.1), ...quiet(20)];
   assert.equal(speechEnd(rms).breathAt, 31); // looks like a breath on loudness alone
-  assert.ok(keepFrames(rms, 34) >= 41, 'kept once the timings say the last word starts there');
+  assert.equal(keepFrames(rms, 34), rms.length, 'kept once the timings say the last word starts there');
 });
 
 test('a faint breath after the silence is left out (like subir and tudo)', () => {
@@ -48,4 +48,9 @@ test('a faint breath after the silence is left out (like subir and tudo)', () =>
   const keep = keepFrames(rms);
   assert.ok(keep <= 21, `keeps ${keep}, should stop before the breath at 21`);
   assert.ok(keep >= 16, 'keeps the whole word');
+});
+
+test('a clip with no breath is left exactly as recorded, silence and all', () => {
+  const rms = [...quiet(3), ...word(20), ...quiet(40)];
+  assert.equal(keepFrames(rms), rms.length);
 });

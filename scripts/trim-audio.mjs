@@ -1,14 +1,15 @@
-// Cuts the breath or gasp the voice sometimes adds after a clip, and any long silence at the end,
-// without ever cutting into the speech itself. Run on the Mac, in the bica folder, after make-audio.mjs:
+// Cuts the breath the voice sometimes adds after a clip. A clip without a breath at the end is left
+// exactly as recorded. Run on the Mac, in the bica folder, after make-audio.mjs:
 //
 //   node scripts/trim-audio.mjs --preview   (writes 12 before/after pairs to audio-test/trim to listen to)
 //   node scripts/trim-audio.mjs             (trims new clips, and re-trims older ones from their originals)
 //   node scripts/upload-audio.mjs           (uploads whatever changed)
 //
 // How it works: the clip is decoded to measure how loud each MP3 frame (about 26 ms) is. The speech
-// end follows soft word endings (a barely-said -e, a hushed -s) down to the room's quiet level. A short,
-// quieter burst after a real pause is a breath, and goes. Then about 260 ms of quiet is kept so the
-// clip never stops dead. The MP3 is cut on a frame boundary, so nothing is re-encoded.
+// end follows soft word endings (a barely-said -e, a hushed -s) down to the room's quiet level. If a
+// sound starts again after that silence (a faint breath, or a short quieter burst after a real pause),
+// the clip is cut where it starts, keeping the word and the silence before the breath. The MP3 is cut
+// on a frame boundary, so nothing is re-encoded.
 //
 // The untouched recording is kept in audio/originals/, and trimming always starts from it, so the
 // rules can change and every clip can be trimmed again. Clips trimmed before originals were kept
