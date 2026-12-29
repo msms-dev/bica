@@ -2,7 +2,7 @@
 // and a "Bica" destination sign. He bobs gently, blinks, and hops when you do well.
 import React, { useEffect, useState } from 'react';
 import { Animated, Easing, Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import { feedback, onFeedback } from '../audio/sfx.ts';
+import { guardaBell, onFeedback } from '../audio/sfx.ts';
 import Svg, { Circle, G, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { colors, fonts, radius } from '../theme/tokens.ts';
 
@@ -97,7 +97,7 @@ export function Guarda({
       Animated.timing(hop, { toValue: 0.6, duration: 140, useNativeDriver: true }),
       Animated.timing(hop, { toValue: 0, duration: 220, easing: Easing.bounce, useNativeDriver: true }),
     ]).start();
-    feedback('right');
+    guardaBell();
   };
 
   const figure = (

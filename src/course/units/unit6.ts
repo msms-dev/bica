@@ -1,4 +1,4 @@
-// Unit 6 · Little words: no, na, do, da.
+// Unit 6 · Little function words: no, na, do, da.
 import type { Sentence, Unit } from '../types.ts';
 
 export const sentences6: Sentence[] = [
@@ -52,7 +52,7 @@ export const sentences6: Sentence[] = [
 export const unit6: Unit = {
   id: 6,
   section: 'Building sentences',
-  title: 'Little words: no, na, do, da',
+  title: 'Little function words: no, na, do, da',
   anchor: 's6-anchor',
   stops: [
     {
@@ -86,7 +86,7 @@ export const unit6: Unit = {
     {
       id: '6.6', title: 'Build the sentence', adds: 'sentence', anchor: 's6-anchor',
       focus: [], swaps: [], build: ['s6-anchor', 's6-praia', 's6-minha-casa'],
-      points: ['Little words join up with the article after them. Listen for no, na, do, da, ao and à.'],
+      points: ['Little function words join up with the article after them. Listen for no, na, do, da, ao and à.'],
     },
   ],
 };

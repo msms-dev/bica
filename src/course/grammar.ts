@@ -7,7 +7,7 @@ export const GRAMMAR_NAME: Record<Part, string> = {
   verb: 'verb',
   adjective: 'adjective',
   pronoun: 'pronoun',
-  little: 'article, preposition and friends',
+  little: 'function word: article, preposition and friends',
 };
 
 const LITTLE: Record<string, string> = {

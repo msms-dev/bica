@@ -1,7 +1,7 @@
 // A Gym workout: up to 10 drills from what you've learned. Right answers push a word further out,
 // wrong ones bring it back soon.
 import { useEffect, useMemo, useState } from 'react';
-import { feedback } from '../../audio/sfx.ts';
+import { feedback, setQuestionsLeft } from '../../audio/sfx.ts';
 import { prefetch } from '../../audio/cache.ts';
 import { Pressable, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -94,6 +94,9 @@ export default function GymSession() {
 
   const d = drills[i];
   const finished = i >= drills.length;
+  // The right-answer chime climbs so the session's last drill gets the top note.
+  useEffect(() => setQuestionsLeft(Math.max(0, drills.length - i)), [i, drills.length]);
+  useEffect(() => () => setQuestionsLeft(0), []);
   useEffect(() => {
     prefetch(
       drills.flatMap((d) =>

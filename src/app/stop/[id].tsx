@@ -1,6 +1,6 @@
 // A lesson: the whole sentence first, then each word in its place, then build it, say it and lock it in.
 import { useEffect, useMemo, useState } from 'react';
-import { feedback } from '../../audio/sfx.ts';
+import { feedback, setQuestionsLeft } from '../../audio/sfx.ts';
 import { speak } from '../../audio/speak.ts';
 import { prefetch, stopClipIds } from '../../audio/cache.ts';
 import { EnglishLine, FamilyQuiz, IdeaPageView, IdeaVisual, Peeks, StepIntro, visualClips } from '../../components/ideas.tsx';
@@ -101,6 +101,14 @@ export default function StopScreen() {
   useEffect(() => {
     if (step.kind === 'done') feedback('done');
   }, [step.kind]);
+
+  // The right-answer chime climbs so the stop's last question gets the top note.
+  useEffect(() => {
+    let left = 0;
+    for (let k = i; k < steps.length; k++) if (QUESTION_KINDS.includes(steps[k].kind) && given[k] === undefined) left++;
+    setQuestionsLeft(left);
+  }, [i, steps, given]);
+  useEffect(() => () => setQuestionsLeft(0), []);
 
   // Fetch this stop's clips now, so every Hear it plays straight away.
   useEffect(() => {

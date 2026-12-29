@@ -399,6 +399,8 @@ export function Choice({
   onDone: (correct: boolean) => void;
 }) {
   const [chosen, setChosen] = useState<string | null>(null);
+  // Never show the same option twice, whatever built the list.
+  const shown = [...new Set(options)];
   return (
     <View style={{ gap: 12 }}>
       {sub ? <Muted>{sub}</Muted> : null}
@@ -408,7 +410,7 @@ export function Choice({
           {speakText ? <SpeakButton text={speakText} /> : null}
         </View>
       )}
-      {options.map((o) => {
+      {shown.map((o) => {
         const isAnswer = o === answer;
         const isChosen = o === chosen;
         const bg = chosen === null ? colors.surface : isAnswer ? colors.goodTint : isChosen ? colors.badTint : colors.surface;
@@ -437,10 +439,13 @@ export function Choice({
 /** Up to three wrong answers for "what does this word mean?", preferring words of the same kind. */
 export function meaningOptions(wordId: string, pool: string[]): string[] {
   const w = wordById[wordId];
+  // Two words can share an English meaning (tu and te are both "you (to a friend)"): offer each meaning once.
+  const seenEn = new Set([w.en.toLowerCase()]);
   const others = pool
     .map((id) => wordById[id])
-    .filter((o) => o && o.id !== w.id && o.en !== w.en && !o.en.startsWith('('))
-    .sort((a, b) => Number(b.part === w.part) - Number(a.part === w.part));
+    .filter((o) => o && o.id !== w.id && !o.en.startsWith('('))
+    .sort((a, b) => Number(b.part === w.part) - Number(a.part === w.part))
+    .filter((o) => !seenEn.has(o.en.toLowerCase()) && !!seenEn.add(o.en.toLowerCase()));
   const picks = shuffle(others.slice(0, 6), seedOf(wordId) + SALT).slice(0, 3).map((o) => o.en);
   return shuffle([w.en, ...picks], seedOf(wordId) + 7 + SALT);
 }

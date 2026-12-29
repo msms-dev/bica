@@ -293,27 +293,27 @@ export const unit0: Unit = {
       ],
     },
     {
-      id: '0.7', title: 'Little words: the glue', adds: 'little', anchor: 's0-no-coffee',
+      id: '0.7', title: 'Little function words: the glue', adds: 'little', anchor: 's0-no-coffee',
       focus: ['nao', 'de'], swaps: [], build: [],
       concept: {
         part: 'little',
-        question: 'What are little words?',
-        what: 'Little words hold a sentence together: not, of, a, the, and, with. They are short, they are everywhere, and they rarely change.',
+        question: 'What are little function words?',
+        what: 'Little function words hold a sentence together: not, of, a, the, and, with. They are short, they are everywhere, and they rarely change.',
         english: 'I do [not] like [a] lot [of] soup.',
         examples: ['the', 'and', 'with', 'in', 'but'],
         spot: ['s0-cold-coffee', 's0-like-hot', 's0-no-meat'],
         pages: [
           {
             title: 'Their grammar names',
-            text: ['Little words come in a few kinds. You do not need the names to speak, but they help when you look things up:'],
+            text: ['Little function words come in a few kinds. You do not need the names to speak, but they help when you look things up:'],
             visual: 'littleKinds',
             after: ['In Bica they are all yellow, and each word card shows its grammar name.'],
           },
         ],
       },
       points: [
-        'In Bica, little words are always yellow.',
-        'Learn them early: a handful of little words turns up in nearly every Portuguese sentence.',
+        'In Bica, little function words are always yellow.',
+        'Learn them early: a handful of little function words turns up in nearly every Portuguese sentence.',
       ],
     },
     {
