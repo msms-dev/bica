@@ -131,29 +131,46 @@ async function tts(text, timed) {
 
 /**
  * Says `said`, then FILLER, and cuts the recording in the pause between them, so the last word ends
- * naturally. Returns null if the pause can't be found (then the plain recording is used).
+ * naturally. ElevenLabs' character timings only say roughly where the extra word starts, so the cut is
+ * found in the sound itself: the longest quiet stretch near there, cut just before the extra word
+ * begins. If there is no real pause, or the result still ends abruptly, the take is tried again.
+ * Returns null after three tries (then the plain recording is used). The full take is kept in audio/takes.
  */
-async function speakPadded(said) {
-  const { audio, alignment } = await tts(said + FILLER, true);
-  if (!alignment) return null;
-  const chars = alignment.characters.join('');
-  const fillAt = chars.lastIndexOf(FILLER.trim().replace(/\.$/, ''));
-  if (fillAt < 0) return null;
-  let last = fillAt - 1;
-  while (last > 0 && !/\p{L}/u.test(chars[last])) last--;
-  const realEnd = alignment.character_end_times_seconds[last] * 1000;
-  const fillStart = alignment.character_start_times_seconds[fillAt] * 1000;
-  const n = audioFrames(audio).audio.length;
-  const rms = (await measure(audio)).rms.slice(0, n);
-  const a = Math.ceil(realEnd / FRAME_MS) + 1;
-  const b = Math.min(n - 1, Math.floor(fillStart / FRAME_MS));
-  if (b - a < 2) return null;
-  // The quietest moment of the pause, then as late as it stays quiet, so none of the ending is lost.
-  let cut = a;
-  for (let k = a; k <= b; k++) if (rms[k] < rms[cut]) cut = k;
-  const floor = rms[cut];
-  while (cut + 1 <= b && rms[cut + 1] <= Math.max(floor * 2, 0.004)) cut++;
-  return { audio: cutFrames(audio, cut), alignment };
+async function speakPadded(said, file) {
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const { audio, alignment } = await tts(said + FILLER, true);
+    if (!alignment) return null;
+    const chars = alignment.characters.join('');
+    const fillAt = chars.lastIndexOf(FILLER.trim().replace(/\.$/, ''));
+    if (fillAt < 0) continue;
+    const fillStart = alignment.character_start_times_seconds[fillAt] * 1000;
+    const n = audioFrames(audio).audio.length;
+    const rms = (await measure(audio)).rms.slice(0, n);
+    const peak = Math.max(...rms, 1e-9);
+    const quiet = (k) => rms[k] <= peak * 0.03;
+    // Look from just before the timings say the real text ends (never a pause inside the text, like
+    // "Quanto … custa?") to 400 ms past where they put the extra word.
+    let last = fillAt - 1;
+    while (last > 0 && !/\p{L}/u.test(chars[last])) last--;
+    const realEnd = alignment.character_end_times_seconds[last] * 1000;
+    const lo = Math.max(0, Math.floor((realEnd - 150) / FRAME_MS));
+    const hi = Math.min(n - 1, Math.ceil((fillStart + 400) / FRAME_MS));
+    let best = null;
+    for (let k = lo; k <= hi; k++) {
+      if (!quiet(k)) continue;
+      let e = k;
+      while (e + 1 < n && quiet(e + 1)) e++;
+      if (!best || e - k > best.end - best.start) best = { start: k, end: e };
+      k = e;
+    }
+    // A real pause is at least 120 ms; cut one frame before the extra word starts.
+    if (!best || best.end - best.start + 1 < 5) continue;
+    const cut = best.end;
+    mkdirSync('audio/takes', { recursive: true });
+    writeFileSync(`audio/takes/${file.split('/').pop()}`, audio);
+    return { audio: cutFrames(audio, cut), alignment };
+  }
+  return null;
 }
 
 mkdirSync('audio/w', { recursive: true });
@@ -169,10 +186,10 @@ async function worker() {
     const file = `audio/${job.kind}/${job.id}-${hash}${take > 1 ? `-t${take}` : ''}.mp3`;
     // Single words and short forms come out cleaner with a full stop to finish on.
     const said = /[.!?]$/.test(job.text) ? job.text : `${job.text}.`;
-    let rec = await speakPadded(said);
+    let rec = await speakPadded(said, file);
     const padded = !!rec;
     if (!rec) {
-      console.log(`  (no pause found before the extra word for "${job.text}"; using a plain recording)`);
+      console.log(`  (no clear pause before the extra word for "${job.text}" in 3 tries; using a plain recording)`);
       rec = await tts(job.kind === 's' ? job.text : said, job.kind === 's');
     }
     writeFileSync(file, rec.audio);
