@@ -110,7 +110,7 @@ export function CheatSheetIntro() {
         </Text>
       </GuardaSays>
       <Text style={{ fontFamily: fonts.sans, fontSize: 14, lineHeight: 20, color: colors.ink }}>
-        Each row is one person: eu (I), tu (you) and so on. You'll learn these properly in stop 2.1. For now, use the Who's who box as a reminder.
+        Each row is one person: eu (I), tu (you) and so on. You'll learn these properly in stop 2.3. For now, use the Who's who box as a reminder.
       </Text>
       <Button label="Got it" kind="secondary" onPress={() => updateSettings({ verbIntroSeen: now || Date.now() })} />
     </View>

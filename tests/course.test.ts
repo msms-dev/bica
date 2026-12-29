@@ -43,7 +43,7 @@ test('every stop points at real sentences and words', () => {
 
 test("a stop's focus words all appear in its anchor sentence (or, for building blocks, an example)", () => {
   for (const stop of ALL_STOPS) {
-    const ids = [stop.anchor, ...(stop.concept?.spot ?? [])];
+    const ids = [stop.anchor, ...(stop.concept?.spot ?? []), ...stop.swaps];
     const inAnchor = new Set(ids.flatMap((id) => sentenceById[id].tokens.map((t) => t.w)));
     for (const w of stop.focus) assert.ok(inAnchor.has(w), `${stop.id}: ${w} is not in ${stop.anchor}`);
   }

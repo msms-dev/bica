@@ -15,7 +15,7 @@ const LITTLE: Record<string, string> = {
   de: 'preposition', por: 'preposition', com: 'preposition', em: 'preposition', para: 'preposition', ate: 'preposition', 'a-prep': 'preposition',
   ao: 'preposition + article', no: 'preposition + article', na: 'preposition + article', do: 'preposition + article', da: 'preposition + article',
   aa: 'preposition + article', aas: 'preposition + article', num: 'preposition + article',
-  e: 'conjunction', mas: 'conjunction', 'se-if': 'conjunction', porque: 'conjunction', que: 'conjunction',
+  e: 'conjunction', ou: 'conjunction', mas: 'conjunction', 'se-if': 'conjunction', porque: 'conjunction', que: 'conjunction',
   como: 'question word', onde: 'question word', quem: 'question word', quando: 'question word', quanto: 'question word',
   nao: 'adverb', logo: 'adverb', hoje: 'adverb', bem: 'adverb', muito: 'adverb', perto: 'adverb', nunca: 'adverb', amanha: 'adverb',
   agora: 'adverb', fora: 'adverb', ontem: 'adverb', ja: 'adverb', ainda: 'adverb', antigamente: 'adverb', cedo: 'adverb', talvez: 'adverb',

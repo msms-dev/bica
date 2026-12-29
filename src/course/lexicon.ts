@@ -148,6 +148,7 @@ export const LEXICON: Word[] = [
   { id: 'leite', pt: 'leite', en: 'milk', part: 'noun', gender: 'm', packs: ['food'] },
   { id: 'que', pt: 'que', en: 'what, that', part: 'little' },
   { id: 'quem', pt: 'quem', en: 'who', part: 'little' },
+  { id: 'ou', pt: 'ou', en: 'or', part: 'little' },
   { id: 'quando', pt: 'quando', en: 'when', part: 'little' },
   { id: 'quanto', pt: 'quanto', en: 'how much', part: 'little' },
   { id: 'porque', pt: 'porque', en: 'why (in porque é que); because', part: 'little' },

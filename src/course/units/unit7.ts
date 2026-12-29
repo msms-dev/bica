@@ -67,7 +67,7 @@ export const unit7: Unit = {
       points: ['A yes or no question is the same sentence with your voice going up: Queres café?', 'Answer with the verb: Quero! Or: Não, obrigado.'],
     },
     {
-      id: '7.2', title: 'Question words', adds: 'little', anchor: 's7-o-que',
+      id: '7.2', title: 'Question words again', adds: 'little', anchor: 's7-o-que',
       focus: ['que', 'isto'], swaps: ['s7-quem', 's7-quando', 's7-quanto'], build: ['s7-quanto'],
       points: ['o que (what) · quem (who) · onde (where) · quando (when) · como (how) · quanto (how much) · porquê (why)'],
     },

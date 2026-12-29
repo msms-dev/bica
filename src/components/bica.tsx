@@ -72,9 +72,11 @@ export function SentenceView({
         const lit = highlight === undefined ? false : Array.isArray(highlight) ? highlight.includes(i) : highlight === i;
         const dim = highlight !== undefined && !lit && !saying;
         const on = lit || saying;
+        // Punctuation written straight after this word (a full stop, comma or ?), shown beside its brick.
+        const after = sentence.pt.slice(spans[i].end, spans[i + 1]?.start ?? sentence.pt.length).replace(/[^.,?!;:]/g, '');
         return (
+          <View key={i} style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
           <Pressable
-            key={i}
             disabled={!onPressWord}
             onPress={() => onPressWord?.(i)}
             accessibilityRole={onPressWord ? 'button' : undefined}
@@ -100,6 +102,10 @@ export function SentenceView({
               <Text style={{ fontFamily: fonts.sansMedium, fontSize: 11, color: dim ? '#8A8F9C' : c.ink }}>{t.gloss}</Text>
             ) : null}
           </Pressable>
+          {after ? (
+            <Text style={{ fontFamily: fonts.serif, fontSize: size, color: colors.inkSoft, paddingTop: 5, marginLeft: 2 }}>{after}</Text>
+          ) : null}
+          </View>
         );
       })}
     </View>

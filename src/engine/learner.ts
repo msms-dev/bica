@@ -17,7 +17,7 @@ export type Settings = {
 };
 
 export type LearnerState = {
-  v: 4;
+  v: 5;
   /** Stop id → when it was finished. */
   stops: Record<string, number>;
   /** Word id → memory. */
@@ -30,7 +30,7 @@ export type LearnerState = {
 };
 
 export const initialState: LearnerState = {
-  v: 4,
+  v: 5,
   stops: {},
   words: {},
   sentences: {},
@@ -54,6 +54,15 @@ const V3_STOPS: Record<string, string> = Object.fromEntries(
  */
 const V4_STOPS: Record<string, string> = { '0.6': '0.7', '0.7': '0.9', '0.9': '0.4', '0.10': '0.6', '0.11': '0.9' };
 
+/**
+ * Version 5 added 1.3 Question words and 1.7 Numbers 6 to 10, and opened Unit 2 with ser.
+ * New stops (1.3, 1.7, 2.1) start not done.
+ */
+const V5_STOPS: Record<string, string> = {
+  '1.3': '1.4', '1.4': '1.5', '1.5': '1.6', '1.6': '1.8',
+  '2.1': '2.3', '2.3': '2.5', '2.4': '2.6', '2.5': '2.7', '2.6': '2.4',
+};
+
 /** Move finished stops to their new ids. Two old stops merged into one keep the earlier finish. */
 export function renumber(stops: Record<string, number>, map: Record<string, string>): Record<string, number> {
   const out: Record<string, number> = {};
@@ -74,11 +83,12 @@ export function migrate(raw: unknown): LearnerState {
     stops = Object.fromEntries(Object.entries(stops).map(([id, t]) => [V3_STOPS[id] ?? id, t]));
   }
   if ((s.v ?? 1) < 4) stops = renumber(stops, V4_STOPS);
+  if ((s.v ?? 1) < 5) stops = renumber(stops, V5_STOPS);
   return {
     ...initialState,
     ...s,
     stops,
-    v: 4,
+    v: 5,
     settings: { ...initialState.settings, ...(s.settings ?? {}) },
   };
 }

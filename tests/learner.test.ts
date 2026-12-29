@@ -47,9 +47,15 @@ test('old saved state picks up new settings', () => {
 test('progress saved before the building-block stops moves to the renumbered stops', () => {
   const s = migrate({ v: 1, stops: { '0.1': 5, '0.5': 6, '1.2': 7 } });
   assert.deepEqual(s.stops, { '0.9': 5, '1.2': 7 }, 'old whole sentence and build merged into 0.9');
-  assert.equal(s.v, 4);
+  assert.equal(s.v, 5);
   const v3 = migrate({ v: 3, stops: { '0.4': 1, '0.6': 2, '0.7': 3, '0.8': 4, '0.9': 5, '0.10': 6, '0.11': 7 } });
   assert.deepEqual(v3.stops, { '0.4': 1, '0.7': 2, '0.9': 3, '0.8': 4, '0.6': 6 });
   const again = migrate(s);
   assert.deepEqual(again.stops, s.stops, 'already-migrated progress is left alone');
+});
+
+test('version 5 moves Units 1 and 2 stops and leaves the new ones not done', () => {
+  const s = migrate({ v: 4, stops: { '1.3': 1, '1.5': 2, '1.6': 3, '2.1': 4, '2.2': 5, '2.6': 6 } });
+  assert.deepEqual(s.stops, { '1.4': 1, '1.6': 2, '1.8': 3, '2.3': 4, '2.2': 5, '2.4': 6 });
+  assert.ok(!s.stops['1.3'] && !s.stops['1.7'] && !s.stops['2.1']);
 });

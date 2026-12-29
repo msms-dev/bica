@@ -66,12 +66,18 @@ export type Stop = {
   lines?: { speaker: string; sentence: string }[];
   /** A building-block stop: what one kind of word is, before any whole sentence is built. */
   concept?: Concept;
+  /** Idea pages before the sentence, for any stop with a rule to explain. */
+  ideas?: IdeaPage[];
+  /** Words from earlier stops to test again in Lock (numbers 1-5 in the 6-10 stop, say). */
+  review?: string[];
   /** "Sneak peek" notes for things this stop shows before they are taught, each with where. */
   peeks?: { text: string; stop?: string }[];
 };
 
 /** A drawn example on an Idea page. */
-export type Visual = 'article' | 'whoEnding' | 'families' | 'familyEndings' | 'irregularPeek' | 'agreement' | 'pronounList' | 'littleKinds';
+export type Visual =
+  | 'article' | 'whoEnding' | 'families' | 'familyEndings' | 'irregularPeek' | 'agreement' | 'pronounList' | 'littleKinds'
+  | 'questionWords' | 'sounds' | 'serEstar' | 'serForms' | 'meTe' | 'plural';
 
 /** An extra Idea page: a heading, a few lines, an optional example, and lines after it. */
 export type IdeaPage = { title: string; text: string[]; visual?: Visual; after?: string[] };

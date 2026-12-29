@@ -318,8 +318,178 @@ function LittleKinds() {
   );
 }
 
+/** A row you tap to hear: Portuguese on the left, English beside it. */
+function HearRow({ pt, en, clip, note }: { pt: string; en: string; clip?: string; note?: string }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${pt}, ${en}`}
+      onPress={() => void speak(pt, clip)}
+      style={{ flexDirection: 'row', alignItems: 'center', minHeight: 46, borderTopWidth: 1, borderTopColor: colors.surfaceInset, gap: 10 }}
+    >
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontFamily: fonts.serif, fontSize: 18, color: colors.ink }}>{pt}</Text>
+        <Text style={{ fontFamily: fonts.sans, fontSize: 12, color: colors.muted }}>{en}</Text>
+      </View>
+      {note ? <Text style={{ maxWidth: 140, fontFamily: fonts.sans, fontSize: 12, color: colors.inkSoft, textAlign: 'right' }}>{note}</Text> : null}
+      <SpeakerIcon color={colors.border} size={16} />
+    </Pressable>
+  );
+}
+
+const QUESTION_WORDS = [
+  { pt: 'Quem é?', en: 'Who is it?', word: 'quem · who', clip: 's7-quem' },
+  { pt: 'O que é isto?', en: 'What is this?', word: 'o que · what', clip: 's7-o-que' },
+  { pt: 'Onde é o café?', en: 'Where is the café?', word: 'onde · where', clip: 's1-onde' },
+  { pt: 'Quando é o jantar?', en: 'When is dinner?', word: 'quando · when', clip: 's7-quando' },
+  { pt: 'Porquê?', en: 'Why?', word: 'porquê · why', clip: 's1-porque' },
+  { pt: 'Como te chamas?', en: 'What is your name? (literally: how do you call yourself?)', word: 'como · how', clip: 's1-como' },
+  { pt: 'Quanto custa?', en: 'How much is it?', word: 'quanto · how much', clip: 's7-quanto' },
+];
+
+const SOUNDS = [
+  { pt: 'não · pão', en: 'ão: a nasal "ow", said through the nose', clip: 'nao' },
+  { pt: 'vinho', en: 'nh: like the "ny" in canyon', clip: 'vinho' },
+  { pt: 'trabalho', en: 'lh: like the "lli" in million', clip: 'trabalho' },
+  { pt: 'licença', en: 'ç: always an s sound', clip: 'licenca' },
+  { pt: 'dois · três', en: 's at the end of a syllable: a soft "sh"', clip: 'dois' },
+  { pt: 'obrigado', en: 'o at the end: "oo". Unstressed vowels almost vanish: o-bri-GA-du', clip: 'obrigado' },
+  { pt: 'noite · tarde', en: 'e at the end: barely said at all, "NOYT", "TARD"', clip: 'noite' },
+  { pt: 'restaurante', en: 'r at the start (or rr): a throaty sound, like a French r', clip: 'restaurante' },
+  { pt: 'para', en: 'r between vowels: a quick tap, like the tt in American "butter"', clip: 'para' },
+  { pt: 'queijo · sei', en: 'ei: like "ay" in say (in Lisbon often closer to "ai")', clip: undefined },
+];
+
+function SerEstar() {
+  const card = (title: string, pt: string, en: string, why: string, clip?: string) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${pt}, ${en}`}
+      onPress={() => void speak(pt, clip)}
+      style={{ flex: 1, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 12, gap: 4 }}
+    >
+      <Text style={{ fontFamily: fonts.sansSemi, fontSize: 12, color: partColor.verb.ink }}>{title}</Text>
+      <Text style={{ fontFamily: fonts.serif, fontSize: 20, color: colors.ink }}>{pt}</Text>
+      <Text style={{ fontFamily: fonts.sans, fontSize: 13, color: colors.inkSoft }}>{en}</Text>
+      <Text style={{ fontFamily: fonts.sans, fontSize: 12, color: colors.muted }}>{why}</Text>
+    </Pressable>
+  );
+  return (
+    <View style={{ flexDirection: 'row', gap: 8 }}>
+      {card('ser', 'Sou bom.', 'I am good (a good person).', 'What you are: it lasts.')}
+      {card('estar', 'Estou bem.', 'I am good (I feel fine).', 'How you are right now.')}
+    </View>
+  );
+}
+
+function SerForms() {
+  const v = conjugate('ser');
+  const who = ['eu (I)', 'tu (you)', 'ele / ela (he / she / it)', 'nós (we)', 'eles / elas (they)'];
+  return (
+    <View style={box}>
+      {v.forms.present.map((f, p) =>
+        f ? (
+          <Pressable
+            key={p}
+            accessibilityRole="button"
+            onPress={() => void speak(f.text, formClipId(f.text))}
+            style={{ flexDirection: 'row', alignItems: 'center', minHeight: 42, borderTopWidth: p ? 1 : 0, borderTopColor: colors.surfaceInset }}
+          >
+            <Text style={{ width: 170, fontFamily: fonts.sansMedium, fontSize: 13, color: colors.muted }}>{who[p]}</Text>
+            <FormText form={f} size={20} />
+          </Pressable>
+        ) : null,
+      )}
+    </View>
+  );
+}
+
+function MeTe() {
+  const rows = [
+    ['eu', 'I', 'me', 'me, myself', 'Chamo-me Ana.'],
+    ['tu', 'you', 'te', 'you, yourself', 'Como te chamas?'],
+    ['ele / ela / você', 'he, she, you (polite)', 'se', 'himself, herself, yourself', 'Como se chama?'],
+    ['nós', 'we', 'nos', 'us, ourselves', 'Chamamo-nos Silva.'],
+  ];
+  return (
+    <View style={box}>
+      <View style={{ flexDirection: 'row' }}>
+        <Muted style={{ flex: 1 }}>who does it</Muted>
+        <Muted style={{ flex: 1 }}>to themselves</Muted>
+      </View>
+      {rows.map((r) => (
+        <Pressable
+          key={r[0]}
+          accessibilityRole="button"
+          onPress={() => void speak(r[4])}
+          style={{ flexDirection: 'row', alignItems: 'center', minHeight: 54, borderTopWidth: 1, borderTopColor: colors.surfaceInset }}
+        >
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontFamily: fonts.serif, fontSize: 17, color: partColor.pronoun.ink }}>{r[0]}</Text>
+            <Text style={{ fontFamily: fonts.sans, fontSize: 11, color: colors.muted }}>{r[1]}</Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontFamily: fonts.serif, fontSize: 17, color: partColor.pronoun.ink }}>{r[2]}</Text>
+            <Text style={{ fontFamily: fonts.sans, fontSize: 11, color: colors.muted }}>{r[1 + 2]}</Text>
+            <Text style={{ fontFamily: fonts.serif, fontSize: 13, color: colors.inkSoft }}>{r[4]}</Text>
+          </View>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+function Plural() {
+  const rows = [
+    { one: 'o café é bom', many: 'os cafés são bons', en: 'the coffee is good → the coffees are good' },
+    { one: 'a casa é grande', many: 'as casas são grandes', en: 'the house is big → the houses are big' },
+    { one: 'o pão é bom', many: 'os pães são bons', en: 'ão words change more: pão → pães' },
+  ];
+  return (
+    <View style={box}>
+      {rows.map((r) => (
+        <Pressable
+          key={r.one}
+          accessibilityRole="button"
+          onPress={() => void speak(r.many)}
+          style={{ minHeight: 56, borderTopWidth: 1, borderTopColor: colors.surfaceInset, paddingVertical: 6, gap: 2 }}
+        >
+          <Text style={{ fontFamily: fonts.serif, fontSize: 17, color: colors.ink }}>
+            {r.one} <Text style={{ color: colors.muted }}>→</Text> {r.many}
+          </Text>
+          <Text style={{ fontFamily: fonts.sans, fontSize: 12, color: colors.muted }}>{r.en}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
 export function IdeaVisual({ visual }: { visual: Visual }) {
   switch (visual) {
+    case 'questionWords':
+      return (
+        <View style={box}>
+          {QUESTION_WORDS.map((q) => (
+            <HearRow key={q.word} pt={q.pt} en={q.en} clip={q.clip} note={q.word} />
+          ))}
+        </View>
+      );
+    case 'sounds':
+      return (
+        <View style={box}>
+          {SOUNDS.map((q, n) => (
+            <HearRow key={n} pt={q.pt.split(' · ')[0]} en={q.en} clip={q.clip} note={q.pt.includes(' · ') ? q.pt : undefined} />
+          ))}
+        </View>
+      );
+    case 'serEstar':
+      return <SerEstar />;
+    case 'serForms':
+      return <SerForms />;
+    case 'meTe':
+      return <MeTe />;
+    case 'plural':
+      return <Plural />;
     case 'agreement':
       return <Agreement />;
     case 'pronounList':
@@ -436,6 +606,12 @@ export function visualClips(visual?: Visual): string[] {
       return ['cafe', 'agua'];
     case 'pronounList':
       return PRONOUN_EXAMPLES.map((p) => p.sentence);
+    case 'questionWords':
+      return QUESTION_WORDS.map((q) => q.clip);
+    case 'sounds':
+      return SOUNDS.flatMap((q) => (q.clip ? [q.clip] : []));
+    case 'serForms':
+      return conjugate('ser').forms.present.flatMap((f) => (f ? [formClipId(f.text)] : []));
     default:
       return [];
   }

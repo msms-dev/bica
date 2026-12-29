@@ -128,7 +128,7 @@ export const unit0: Unit = {
             visual: 'article',
             after: [
               'That is why you will see words written as o café or a água. Learn each noun with its little word in front.',
-              'How to tell which is which comes in stop 2.3. For now, just notice it.',
+              'How to tell which is which comes in stop 2.5. For now, just notice it.',
             ],
           },
         ],
@@ -206,7 +206,7 @@ export const unit0: Unit = {
             ],
             visual: 'irregularPeek',
             after: [
-              'You will learn them one at a time: ser (to be) in stop 2.2, then estar, ter, ir and the rest.',
+              'You will learn them one at a time: ser (to be) in stop 2.1, then estar in Unit 3, and ter, ir and fazer in Unit 4.',
               'For now, focus on the regular pattern. Every verb is on the verb cheat sheets in the Gym tab, with the rule-breakers marked in red.',
             ],
           },

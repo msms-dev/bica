@@ -67,7 +67,8 @@ export default function StopScreen() {
           : c.spot.map((sid) => ({ kind: 'spot' as const, sentenceId: sid }));
       return [{ kind: 'concept' }, ...ideas, { kind: 'sentence' }, ...words, ...shuffleSteps(practice, salt), ...locks, { kind: 'done' }];
     }
-    return [{ kind: 'sentence' }, ...words, ...builds, { kind: 'say' }, ...conjs, ...locks, { kind: 'done' }];
+    const ideas: Step[] = (stop.ideas ?? []).map((_, n) => ({ kind: 'idea' as const, page: n }));
+    return [...ideas, { kind: 'sentence' }, ...words, ...builds, { kind: 'say' }, ...conjs, ...locks, { kind: 'done' }];
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stop, salt]);
 
@@ -104,7 +105,7 @@ export default function StopScreen() {
   // Fetch this stop's clips now, so every Hear it plays straight away.
   useEffect(() => {
     const c = stop.concept;
-    const visuals = c ? [c.visual, ...(c.pages ?? []).map((p) => p.visual)].flatMap(visualClips) : [];
+    const visuals = [...(c ? [c.visual, ...(c.pages ?? []).map((p) => p.visual)] : []), ...(stop.ideas ?? []).map((p) => p.visual)].flatMap(visualClips);
     const families = c?.quiz?.kind === 'family' ? c.quiz.verbs.map((v) => formClipId(conjugate(v).forms.present[0]!.text)) : [];
     prefetch([...stopClipIds(stop, themed, (sid) => sentenceById[sid]?.tokens.map((t) => t.w) ?? []), ...visuals, ...families]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -122,7 +123,7 @@ export default function StopScreen() {
   const pool = Object.keys(wordById);
   /** The anchor, or for building-block stops the first example that uses the word. */
   const homeSentence = (wordId: string) =>
-    [anchor, ...(stop.concept?.spot ?? []).map((sid) => sentenceById[sid])].find((x) => x.tokens.some((t) => t.w === wordId)) ?? anchor;
+    [anchor, ...(stop.concept?.spot ?? []), ...stop.swaps].map((x) => (typeof x === 'string' ? sentenceById[x] : x)).find((x) => x.tokens.some((t) => t.w === wordId)) ?? anchor;
 
   return (
     <Screen
@@ -183,6 +184,9 @@ export default function StopScreen() {
 
       {step.kind === 'idea' && stop.concept?.pages ? (
         <IdeaPageView stopId={stop.id} page={stop.concept.pages[step.page]} n={step.page + 2} of={stop.concept.pages.length + 1} />
+      ) : null}
+      {step.kind === 'idea' && !stop.concept && stop.ideas ? (
+        <IdeaPageView stopId={stop.id} page={stop.ideas[step.page]} n={step.page + 1} of={stop.ideas.length} />
       ) : null}
 
       {!reviewing && step.kind === 'family' ? <FamilyQuiz key={step.verbId} verbId={step.verbId} onDone={answered} /> : null}
@@ -345,6 +349,8 @@ function lockWords(stop: Stop, known: Record<string, unknown>): string[] {
   const little = cands.filter((w) => COMMON_LITTLE.has(w) && stop.focus.includes(w));
   const out = [...fresh, ...rest].slice(0, 3);
   if (out.length < 3 && little.length) out.push(little[0]);
+  // Earlier words this stop builds on get a look in too.
+  for (const w of stop.review ?? []) if (out.length < 5 && quizzable(w) && !out.includes(w)) out.push(w);
   return out.length ? out : cands.slice(0, 2);
 }
 
