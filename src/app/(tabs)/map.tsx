@@ -3,23 +3,14 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ALL_STOPS, type UnitEntry } from '../../course/index.ts';
-import { PLACES, placeOfUnit, unitsOfPlace, type Place, type PlaceId } from '../../course/places.ts';
+import { ALL_STOPS } from '../../course/index.ts';
+import { PLACES, unitsOfPlace, type PlaceId } from '../../course/places.ts';
 import { useStore } from '../../engine/store.tsx';
-import { nextStop, type LearnerState } from '../../engine/learner.ts';
+import { nextStop } from '../../engine/learner.ts';
+import { currentPlaceIndex, placeDone, unitDone } from '../../engine/journey.ts';
 import { Screen } from '../../components/ui.tsx';
 import { PlaceIcon, PortugalMap, PunchHole, Stamp, type Hole } from '../../components/journey.tsx';
 import { colors, fonts, radius } from '../../theme/tokens.ts';
-
-const unitDone = (state: LearnerState, u: UnitEntry) => u.stops.length > 0 && u.stops.every((s) => state.stops[s.id]);
-const placeDone = (state: LearnerState, p: Place) => unitsOfPlace(p).every((u) => unitDone(state, u));
-
-/** Which place you're in: where your next stop is, or the last place once everything is done. */
-export function currentPlaceIndex(state: LearnerState): number {
-  const next = nextStop(state, ALL_STOPS);
-  if (!next) return PLACES.length - 1;
-  return PLACES.indexOf(placeOfUnit(next.unit));
-}
 
 export default function MapScreen() {
   const router = useRouter();

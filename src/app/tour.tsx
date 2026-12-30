@@ -194,8 +194,8 @@ export default function TourScreen() {
       }
     >
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Text style={{ fontFamily: fonts.sansSemi, fontSize: 12, letterSpacing: 0.6, color: colors.accent }}>
-          {i + 1} OF {slides.length}
+        <Text style={{ fontFamily: fonts.cond, fontSize: 15, color: colors.accent }}>
+          {i + 1} of {slides.length}
         </Text>
         {!last ? (
           <Pressable accessibilityRole="button" onPress={() => finish(false)} hitSlop={10} style={{ minHeight: 44, justifyContent: 'center' }}>

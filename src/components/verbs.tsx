@@ -86,7 +86,7 @@ export const WHO = [
 export function WhoStrip() {
   return (
     <View style={{ backgroundColor: partColor.pronoun.fill, borderRadius: 12, padding: 12, gap: 6 }}>
-      <Text style={{ fontFamily: fonts.sansSemi, fontSize: 11, letterSpacing: 0.6, color: partColor.pronoun.ink }}>WHO'S WHO</Text>
+      <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: partColor.pronoun.ink }}>Who&apos;s who</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 4 }}>
         {WHO.map((w) => (
           <Text key={w.pt} style={{ fontFamily: fonts.sans, fontSize: 13, color: colors.ink }}>

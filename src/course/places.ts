@@ -25,7 +25,7 @@ export const PLACES: Place[] = [
     ] },
   { id: 'sintra', name: 'Sintra', called: 'Sintra', units: [3], facts: [
       { text: "In the 19th century Sintra became the first centre of European Romantic architecture. Its hills, palaces and gardens are a UNESCO World Heritage site.", source: "https://whc.unesco.org/en/list/723/" },
-      { text: "The Pena Palace sits on a peak high above the town, in bright yellow and red.", source: "https://whc.unesco.org/en/list/723/" },
+      { text: "The Pena Palace sits high on a peak above the town, a work of pure Romanticism.", source: "https://whc.unesco.org/en/list/723/" },
     ] },
   { id: 'obidos', name: 'Óbidos', called: 'Óbidos', units: [4], facts: [
       { text: "In 1282 King Dinis gave the whole walled town of Óbidos to Queen Isabel as a wedding present.", source: "https://turismo.obidos.pt/en/the-town/" },

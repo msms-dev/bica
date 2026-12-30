@@ -8,6 +8,7 @@ import { Bar, Button, Muted, Screen } from '../../components/ui.tsx';
 import { SpeakButton } from '../../components/bica.tsx';
 import { colors, fonts, partColor, radius } from '../../theme/tokens.ts';
 import { ChevronIcon } from '../../components/icons.tsx';
+import { Ticket } from '../../components/journey.tsx';
 
 export default function GymScreen() {
   const router = useRouter();
@@ -19,61 +20,73 @@ export default function GymScreen() {
 
   return (
     <Screen grid>
-      <View>
-        <Text style={{ fontFamily: fonts.serif, fontSize: 26, color: colors.accent }}>Ginásio</Text>
-        <Muted>Daily practice, only from stops you've done</Muted>
+      <View style={{ gap: 4 }}>
+        <Text accessibilityRole="header" style={{ fontFamily: fonts.bold, fontSize: 26, color: colors.accent }}>
+          Ginásio
+        </Text>
+        <Text style={{ fontFamily: fonts.sansSemi, fontSize: 15, lineHeight: 21, color: colors.inkSoft }}>Practise what you've learned, from every place you've been.</Text>
       </View>
 
       {empty ? (
         <View style={card}>
-          <Text style={{ fontFamily: fonts.sansSemi, fontSize: 18, color: colors.ink }}>Nothing to practise yet</Text>
+          <Text style={{ fontFamily: fonts.bold, fontSize: 18, color: colors.ink }}>Nothing to practise yet</Text>
           <Muted>Finish your first stop on your Route and its words and sentences come here.</Muted>
           <Button label="Go to my Route" onPress={() => router.navigate('/')} />
         </View>
       ) : (
-        <View style={[card, { borderWidth: 2, borderColor: '#F0C9B6' }]}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Text style={{ fontFamily: fonts.sansSemi, fontSize: 12, letterSpacing: 0.6, color: colors.warn }}>TODAY&apos;S WORKOUT</Text>
-            <Text style={{ fontFamily: fonts.sansSemi, fontSize: 12, color: colors.warn }}>{due} due</Text>
-          </View>
-          <Text style={{ fontFamily: fonts.sansSemi, fontSize: 21, color: colors.ink }}>
-            {queue.length} drills · about {Math.max(2, Math.round(queue.length * 0.6))} min
+        <Ticket number={String(queue.length)} stubColor={colors.tram}>
+          <Text style={{ fontFamily: fonts.bold, fontSize: 18, color: colors.ink }}>Today&apos;s mix</Text>
+          <Text style={{ fontFamily: fonts.sans, fontSize: 14, lineHeight: 20, color: colors.inkSoft }}>
+            {queue.length} drills, about {Math.max(2, Math.round(queue.length * 0.6))} minutes. {due > 0 ? `${due} fading words come first.` : 'Weakest words first.'}
           </Text>
-          <Button label="Start workout" onPress={() => router.push('/gym/session')} style={{ backgroundColor: colors.tram }} />
-        </View>
+          <Button label="Start practice" onPress={() => router.push('/gym/session')} />
+        </Ticket>
       )}
 
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Drill title="Listen and tap" detail="Hear a sentence, build it" />
-        <Drill title="Build from memory" detail="English to Portuguese" />
-        <Drill title="Gender sprint" detail="o or a?" />
-      </View>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Drill title="Listen only" detail="What does it mean?" />
-        <Drill title="Fix the ending" detail="fria or frio?" />
-        <Drill title="Verb forms" detail="tu + comer = ?" />
+      <Text style={{ fontFamily: fonts.bold, fontSize: 17, color: colors.ink, marginTop: 4 }}>What&apos;s in the mix</Text>
+      <View style={[card, { padding: 0, gap: 0, overflow: 'hidden' }]}>
+        {DRILLS.map((d, n) => (
+          <View key={d.title} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 62, paddingHorizontal: 14, borderTopWidth: n ? 1 : 0, borderTopColor: colors.surfaceInset }}>
+            <View style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: d.fill, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ fontFamily: fonts.condBold, fontSize: 15, color: d.ink }}>{d.badge}</Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.ink }}>{d.title}</Text>
+              <Muted>{d.detail}</Muted>
+            </View>
+          </View>
+        ))}
       </View>
 
       <Pressable
         accessibilityRole="button"
         onPress={() => router.push('/verbs')}
-        style={({ pressed }) => [card, { flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.7 : 1 }]}
+        style={({ pressed }) => ({
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 12,
+          backgroundColor: colors.accent,
+          borderRadius: radius.lg,
+          borderBottomWidth: pressed ? 1 : 4,
+          marginTop: pressed ? 3 : 0,
+          borderColor: colors.accentDark,
+          padding: 14,
+        })}
       >
         <View style={{ width: 44, height: 44, borderRadius: 10, backgroundColor: partColor.verb.fill, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ fontFamily: fonts.serif, fontSize: 18, color: partColor.verb.ink }}>-ar</Text>
+          <Text style={{ fontFamily: fonts.condBold, fontSize: 18, color: partColor.verb.ink }}>-ar</Text>
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={{ fontFamily: fonts.sansSemi, fontSize: 16, color: colors.ink }}>Verb cheat sheet</Text>
-          <Muted>Every verb, every form, with the endings in colour.</Muted>
+          <Text style={{ fontFamily: fonts.bold, fontSize: 16, color: colors.onAccent }}>Verb cheat sheet</Text>
+          <Text style={{ fontFamily: fonts.sans, fontSize: 13, color: '#BFD3EC' }}>Every verb, every form, with the endings in colour.</Text>
         </View>
-        <ChevronIcon color={colors.muted} />
+        <ChevronIcon color={colors.onAccent} />
       </Pressable>
-      <Muted>Say it joins the Gym when Bica has its own app build.</Muted>
 
       {words.length ? (
         <View style={card}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Muted>Fading first</Muted>
+            <Text style={{ fontFamily: fonts.bold, fontSize: 16, color: colors.ink }}>Fading first</Text>
             <Muted>memory</Muted>
           </View>
           {words.map((it) => {
@@ -82,7 +95,7 @@ export default function GymScreen() {
             const text = w ? (w.gender ? `${w.gender === 'f' ? 'a' : 'o'} ${w.pt}` : w.pt) : s?.pt ?? it.id;
             return (
               <View key={it.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}>
-                <Text style={{ fontFamily: fonts.serif, fontSize: 17, color: colors.ink, width: 110 }} numberOfLines={1}>
+                <Text style={{ fontFamily: fonts.bold, fontSize: 17, color: colors.ink, width: 110 }} numberOfLines={1}>
                   {text}
                 </Text>
                 <Bar value={it.strength} color={it.strength < 0.35 ? colors.warn : it.strength < 0.7 ? colors.tramDark : colors.good} />
@@ -96,13 +109,14 @@ export default function GymScreen() {
   );
 }
 
-function Drill({ title, detail }: { title: string; detail: string }) {
-  return (
-    <View style={{ flex: 1, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 10, gap: 4, minHeight: 86 }}>
-      <Text style={{ fontFamily: fonts.sansSemi, fontSize: 13, color: colors.ink }}>{title}</Text>
-      <Muted>{detail}</Muted>
-    </View>
-  );
-}
+/** The kinds of drill Today's mix draws on. */
+const DRILLS = [
+  { title: 'Listen and tap', detail: 'Hear a sentence, build it', badge: '♪', fill: colors.accentTint, ink: colors.accent },
+  { title: 'Build from memory', detail: 'English to Portuguese', badge: 'EN', fill: partColor.pronoun.fill, ink: partColor.pronoun.ink },
+  { title: 'O or a?', detail: 'Is the word masculine or feminine?', badge: 'o/a', fill: partColor.little.fill, ink: partColor.little.ink },
+  { title: 'Fix the ending', detail: 'água fria or água frio?', badge: 'fria', fill: partColor.adjective.fill, ink: partColor.adjective.ink },
+  { title: 'Verb forms', detail: 'tu + comer = comes', badge: '-o', fill: partColor.verb.fill, ink: partColor.verb.ink },
+  { title: 'Listen only', detail: 'What does it mean?', badge: '?', fill: partColor.noun.fill, ink: partColor.noun.ink },
+];
 
-const card = { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: 16, gap: 10 } as const;
+const card = { backgroundColor: colors.surface, borderRadius: radius.lg, borderBottomWidth: 3, borderColor: colors.ledge, padding: 16, gap: 10 } as const;

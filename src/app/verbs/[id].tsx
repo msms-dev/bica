@@ -51,7 +51,7 @@ export default function VerbScreen() {
       <VerbLegend />
 
       <View style={sheet}>
-        <Text style={{ fontFamily: fonts.sansSemi, fontSize: 12, letterSpacing: 0.6, color: colors.accent }}>AT A GLANCE</Text>
+        <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.accent }}>At a glance</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
           <View style={{ flexDirection: 'row', gap: 14 }}>
             <View style={{ gap: 6 }}>
@@ -89,8 +89,8 @@ export default function VerbScreen() {
                 <Text style={{ fontFamily: fonts.sansSemi, fontSize: 16, color: colors.ink }}>
                   {t.name} <Text style={{ fontFamily: fonts.sans, fontSize: 13, color: colors.muted }}>· {t.pt}</Text>
                 </Text>
-                <Text style={{ fontFamily: fonts.sansSemi, fontSize: 11, color: reached ? colors.good : colors.muted }}>
-                  {t.id === 'present' ? 'FROM THE START' : reached ? `UNIT ${t.unit} ✓` : `COMING IN UNIT ${t.unit}`}
+                <Text style={{ fontFamily: fonts.cond, fontSize: 14, color: reached ? colors.good : colors.muted }}>
+                  {t.id === 'present' ? 'From the start' : reached ? `Unit ${t.unit} ✓` : `Coming in unit ${t.unit}`}
                 </Text>
               </View>
               <Pressable

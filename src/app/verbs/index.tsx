@@ -47,8 +47,8 @@ export default function VerbsScreen() {
           <Text style={{ fontFamily: fonts.sansSemi, fontSize: 16, color: colors.ink }}>
             {info.name} <Text style={{ fontFamily: fonts.sans, color: colors.muted, fontSize: 13 }}>· {info.pt}</Text>
           </Text>
-          <Text style={{ fontFamily: fonts.sansSemi, fontSize: 11, color: unlocked(tense) ? colors.good : colors.muted }}>
-            {tense === 'present' ? 'FROM THE START' : unlocked(tense) ? `UNIT ${info.unit} ✓` : `UNIT ${info.unit}`}
+          <Text style={{ fontFamily: fonts.cond, fontSize: 14, color: unlocked(tense) ? colors.good : colors.muted }}>
+            {tense === 'present' ? 'From the start' : unlocked(tense) ? `Unit ${info.unit} ✓` : `Unit ${info.unit}`}
           </Text>
         </View>
         <Muted>{info.note}</Muted>
@@ -80,7 +80,7 @@ export default function VerbsScreen() {
         g.ids.length ? (
           <View key={g.title} style={{ gap: 8 }}>
             <View>
-              <Text style={{ fontFamily: fonts.sansSemi, fontSize: 12, letterSpacing: 0.6, color: colors.accent }}>{g.title.toUpperCase()}</Text>
+              <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.accent }}>{g.title}</Text>
               <Muted>{g.note}</Muted>
             </View>
             <View style={sheet}>

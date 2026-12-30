@@ -7,12 +7,12 @@ Each place on the journey, its units, and the facts the app shows (on the arriva
 - Lisbon's first trams were pulled by horses, from 1873. Electric ones came in 1901, which is why a tram is um elétrico. Source: https://en.wikipedia.org/wiki/Trams_in_Lisbon
 - In Lisbon an espresso is often called uma bica. That's where this app gets its name. Source: https://theportugalnews.com/news/2023-03-24/ordering-coffee-in-portugal/75912
 
-## Sintra (units 3)
+## Sintra (unit 3)
 
 - In the 19th century Sintra became the first centre of European Romantic architecture. Its hills, palaces and gardens are a UNESCO World Heritage site. Source: https://whc.unesco.org/en/list/723/
-- The Pena Palace sits on a peak high above the town, in bright yellow and red. Source: https://whc.unesco.org/en/list/723/
+- The Pena Palace sits high on a peak above the town, a work of pure Romanticism. Source: https://whc.unesco.org/en/list/723/
 
-## Óbidos (units 4)
+## Óbidos (unit 4)
 
 - In 1282 King Dinis gave the whole walled town of Óbidos to Queen Isabel as a wedding present. Source: https://turismo.obidos.pt/en/the-town/
 - From then until 1834, Óbidos belonged to Portugal's queens. Source: https://turismo.obidos.pt/en/the-town/
@@ -22,7 +22,7 @@ Each place on the journey, its units, and the facts the app shows (on the arriva
 - Coimbra has Portugal's oldest university, founded in 1290. It settled in Coimbra for good in 1537. Source: https://www.uc.pt/en/sobrenos/history/13th-to-16th-centuries
 - Its students still wear long black capes: the capa e batina. Source: https://www.visitportugal.com/pt-pt/node/139388
 
-## Aveiro (units 7)
+## Aveiro (unit 7)
 
 - Aveiro's painted boats, the moliceiros, were built to rake up moliço, water plants farmers used to feed their fields. Source: https://passeiodemoliceiro.com/en/barco-moliceiro
 - Today the moliceiros mostly carry visitors along the canals. Source: https://ich.unesco.org/en/RL/moliceiro-boat-naval-carpentry-art-of-the-aveiro-region-02332
@@ -32,7 +32,7 @@ Each place on the journey, its units, and the facts the app shows (on the arriva
 - Portugal is named after Portus Cale, the Roman name for the port where Porto stands, at the mouth of the Douro. Source: https://en.wikipedia.org/wiki/Portus_Cale
 - In Porto an espresso is often called um cimbalino, after La Cimbali coffee machines. Ask for uma bica and people will still understand you. Source: https://www.portugalresident.com/a-brief-history-of-coffee/
 
-## Braga (units 12)
+## Braga (unit 12)
 
 - Braga's Bom Jesus funicular opened in 1882, the first in the Iberian Peninsula. Source: https://bomjesus.pt/bom-jesus/elevator-or-funicular/?lang=en
 - It still runs on water: the car at the top fills a tank, and its weight pulls the other car up the hill. Source: https://www.erih.net/i-want-to-go-there/site/bom-jesus-funicular

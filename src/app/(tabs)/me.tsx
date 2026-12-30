@@ -1,7 +1,7 @@
 // Me: progress and settings.
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
-import { Share, Text, View } from 'react-native';
+import { Pressable, Share, Text, View } from 'react-native';
 import { ALL_STOPS } from '../../course/index.ts';
 import { useStore } from '../../engine/store.tsx';
 import { streakDays, xpTotal } from '../../engine/learner.ts';
@@ -11,25 +11,21 @@ import { Button, Muted, Screen, Segmented } from '../../components/ui.tsx';
 import { PlayButtons } from '../../components/bica.tsx';
 import { feedback } from '../../audio/sfx.ts';
 import { colors, fonts, radius } from '../../theme/tokens.ts';
+import { Guarda } from '../../components/Guarda.tsx';
+import { PLACES, unitsOfPlace } from '../../course/places.ts';
+import { currentPlaceIndex } from '../../engine/journey.ts';
 import type { PackId } from '../../course/types.ts';
 
 export default function MeScreen() {
   const router = useRouter();
-  const { state, now, updateSettings, resetAll } = useStore();
+  const { state, updateSettings, resetAll } = useStore();
   const [confirmReset, setConfirmReset] = useState(false);
   const [reminderNote, setReminderNote] = useState('');
   const s = state.settings;
 
   return (
     <Screen grid>
-      <Text style={{ fontFamily: fonts.serif, fontSize: 26, color: colors.accent }}>Eu</Text>
-
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Stat label="Streak" value={`${streakDays(state, now)}`} />
-        <Stat label="XP" value={`${xpTotal(state)}`} />
-        <Stat label="Words" value={`${Object.keys(state.words).length}`} />
-        <Stat label="Stops" value={`${Object.keys(state.stops).length}/${ALL_STOPS.length}`} />
-      </View>
+      <Passport />
 
       <Button kind="secondary" label="Replay the welcome tour" onPress={() => router.push('/tour')} />
 
@@ -173,7 +169,7 @@ export default function MeScreen() {
                 resetAll();
                 setConfirmReset(false);
               }}
-              style={{ flex: 1, backgroundColor: colors.bad }}
+              kind="bad" style={{ flex: 1 }}
             />
           </View>
         ) : (
@@ -184,14 +180,62 @@ export default function MeScreen() {
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+/** Your passport: how far you've come, and a stamp for every place. Tap a stamp to see its postcard. */
+function Passport() {
+  const router = useRouter();
+  const { state, now } = useStore();
+  const streak = streakDays(state, now);
+  const stops = Object.keys(state.stops).length;
+  const words = Object.keys(state.words).length;
+  const here = currentPlaceIndex(state);
+  const done = (i: number) => unitsOfPlace(PLACES[i]).every((u) => u.stops.every((x) => state.stops[x.id]));
   return (
-    <View style={{ flex: 1, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 10, alignItems: 'center' }}>
-      <Text style={{ fontFamily: fonts.sansSemi, fontSize: 18, color: colors.ink }}>{value}</Text>
-      <Muted>{label}</Muted>
+    <View style={{ backgroundColor: colors.accent, borderRadius: radius.xl, borderBottomWidth: 5, borderColor: colors.accentDark, padding: 18, gap: 14 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={{ fontFamily: fonts.cond, fontSize: 15, color: '#BFD3EC' }}>Passaporte</Text>
+          <Text accessibilityRole="header" style={{ fontFamily: fonts.bold, fontSize: 26, color: colors.onAccent }}>
+            Your journey
+          </Text>
+        </View>
+        <Guarda size={52} still tappable={false} />
+      </View>
+      <Text style={{ fontFamily: fonts.sansMedium, fontSize: 16, lineHeight: 22, color: colors.onAccent }}>
+        {streak > 0 ? `${streak} day${streak === 1 ? '' : 's'} in a row. ` : ''}
+        {stops} of {ALL_STOPS.length} stops, {words} words and {xpTotal(state)} XP so far.
+      </Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {PLACES.map((p, i) => {
+          const isDone = done(i);
+          const isHere = i === here && !isDone;
+          if (!isDone && !isHere) return null;
+          return (
+            <Pressable
+              key={p.id}
+              accessibilityRole="button"
+              accessibilityLabel={isDone ? `${p.name} stamp. Open its postcard` : `${p.name}, you're here. Open its postcard`}
+              onPress={() => router.push({ pathname: '/arrive/[id]', params: { id: p.id, look: '1' } })}
+              style={({ pressed }) => ({
+                transform: [{ rotate: `${[-4, 3, -2, 5, -5, 2][i % 6]}deg` }],
+                borderWidth: 2,
+                borderStyle: isDone ? 'solid' : 'dashed',
+                borderColor: isDone ? '#F4E3A1' : '#8FB2DE',
+                borderRadius: 8,
+                paddingHorizontal: 12,
+                paddingVertical: 6,
+                minWidth: 88,
+                alignItems: 'center',
+                opacity: pressed ? 0.7 : 1,
+              })}
+            >
+              <Text style={{ fontFamily: fonts.condBold, fontSize: 16, color: isDone ? '#F4E3A1' : '#BFD3EC' }}>{p.name}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
 
-const card = { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: 16, gap: 10 } as const;
-const h = { fontFamily: fonts.sansSemi, fontSize: 16, color: colors.ink } as const;
+const card = { backgroundColor: colors.surface, borderRadius: radius.lg, borderBottomWidth: 3, borderColor: colors.ledge, padding: 16, gap: 10 } as const;
+const h = { fontFamily: fonts.bold, fontSize: 16, color: colors.ink } as const;
