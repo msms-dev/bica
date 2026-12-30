@@ -185,7 +185,7 @@ export const unit4: Unit = {
       points: ['With o senhor / a senhora, use the ele / ela form: o senhor quer…?'],
     },
     {
-      id: '4.10', title: 'Build the sentence', adds: 'sentence', anchor: 's4-anchor',
+      id: '4.10', title: 'Put it all together', adds: 'sentence', anchor: 's4-anchor',
       focus: ['cozinhar', 'peixe'], swaps: [], build: ['s4-anchor', 's4-moro', 's4-faco'],
       points: ['After gosto de, the next verb stays in its dictionary form: gosto de cozinhar.'],
     },

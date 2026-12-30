@@ -45,7 +45,7 @@ export const sentencesMoreVerbs: Sentence[] = [
   auto('s15-escrevo', 'Escrevo um email à minha mãe.', "I'm writing an email to my mother."),
   auto('s15-percebo', 'Não percebo.', "I don't understand."),
   auto('s15-mostro', 'Mostro-te a cidade.', "I'll show you the city."),
-  // Unit 16 · More rule-breakers
+  // Unit 16 · Irregular everyday verbs
   auto('s16-durmo', 'Durmo oito horas.', 'I sleep eight hours.'),
   auto('s16-dormiste', 'Dormiste bem?', 'Did you sleep well?'),
   auto('s16-sinto', 'Sinto-me cansado.', 'I feel tired.'),
@@ -94,7 +94,7 @@ export const unit13: Unit = {
       ],
     },
     {
-      id: '13.5', title: 'Build the sentence', adds: 'sentence', anchor: 's13-acordo',
+      id: '13.5', title: 'Put it all together', adds: 'sentence', anchor: 's13-acordo',
       focus: [], swaps: [], build: ['s13-acordo', 's13-almocamos', 's13-lavo'],
       points: ['Your day, from waking up to the dishes.'],
     },
@@ -104,7 +104,7 @@ export const unit13: Unit = {
 export const unit14: Unit = {
   id: 14,
   section: 'More verbs',
-  title: 'Out and about',
+  title: 'Getting around town',
   anchor: 's14-apanho',
   stops: [
     {
@@ -128,7 +128,7 @@ export const unit14: Unit = {
       points: ['Mudar de casa: to move house.', 'Visitar: to visit a place or a person.'],
     },
     {
-      id: '14.5', title: 'Build the sentence', adds: 'sentence', anchor: 's14-apanho',
+      id: '14.5', title: 'Put it all together', adds: 'sentence', anchor: 's14-apanho',
       focus: [], swaps: [], build: ['s14-apanho', 's14-procuro', 's14-visitar'],
       points: ['Getting about a Portuguese city.'],
     },
@@ -172,7 +172,7 @@ export const unit15: Unit = {
       points: ['Ler: leio, lês, lê, lemos, leem.', 'Não percebo: the everyday "I don\'t understand".'],
     },
     {
-      id: '15.5', title: 'Build the sentence', adds: 'sentence', anchor: 's15-acho',
+      id: '15.5', title: 'Put it all together', adds: 'sentence', anchor: 's15-acho',
       focus: [], swaps: [], build: ['s15-acho', 's15-nao-sei', 's15-leio'],
       points: ['Saying what you think and what you know.'],
     },
@@ -182,7 +182,7 @@ export const unit15: Unit = {
 export const unit16: Unit = {
   id: 16,
   section: 'More verbs',
-  title: 'More rule-breakers',
+  title: 'Irregular everyday verbs',
   anchor: 's16-durmo',
   stops: [
     {
@@ -215,7 +215,7 @@ export const unit16: Unit = {
       points: ['Trazer is very irregular: trago, trazes, traz… past trouxe.', 'Segue em frente: go straight on.', 'Subir: subo, sobes, sobe, subimos, sobem.'],
     },
     {
-      id: '16.5', title: 'Build the sentence', adds: 'sentence', anchor: 's16-durmo',
+      id: '16.5', title: 'Put it all together', adds: 'sentence', anchor: 's16-durmo',
       focus: [], swaps: [], build: ['s16-durmo', 's16-peco', 's16-ouco'],
       points: ['The rule-breakers in everyday sentences.'],
     },

@@ -498,7 +498,7 @@ export const quizzable = (wordId: string) => {
   return !!w && !w.en.startsWith('(') && !/^[A-Z]/.test(w.pt);
 };
 
-/** Other forms of a describing word, for "fix the ending": masculine, feminine, and their plurals. */
+/** Other forms of an adjective, for "fix the ending": masculine, feminine, and their plurals. */
 export function adjectiveForms(wordId: string): string[] | null {
   const w = wordById[wordId];
   if (!w || w.part !== 'adjective' || !w.feminine) return null;
@@ -562,8 +562,8 @@ export function SpotPart({ sentence, part, onDone }: { sentence: Sentence; part:
         <Verdict ok={right} onContinue={() => onDone(right)}>
           <Text style={{ fontFamily: fonts.sans, fontSize: 15, lineHeight: 21, color: right ? colors.goodInk : colors.badInk }}>
             {right
-              ? `${word(picked)} is a ${label}.`
-              : `${word(picked)} is a ${partColor[partOf(sentence.tokens[picked].w)].label}. The ${label} here: ${targets.map(word).join(', ')}.`}
+              ? `${word(picked)} is ${aOrAn(label)} ${label}.`
+              : `${word(picked)} is ${aOrAn(partColor[partOf(sentence.tokens[picked].w)].label)} ${partColor[partOf(sentence.tokens[picked].w)].label}. The ${label} here: ${targets.map(word).join(', ')}.`}
           </Text>
         </Verdict>
       ) : null}
@@ -629,3 +629,6 @@ function CheatSheetLink({ verbId }: { verbId: string }) {
     </View>
   );
 }
+
+/** "a" or "an" before a word: an adjective, a noun. */
+export const aOrAn = (w: string) => (/^[aeiou]/i.test(w) ? 'an' : 'a');

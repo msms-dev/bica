@@ -1,4 +1,4 @@
-// Unit 5 · Describing words agree.
+// Unit 5 · Describing things: adjectives match their noun.
 import type { Sentence, Unit } from '../types.ts';
 
 export const sentences5: Sentence[] = [
@@ -49,17 +49,17 @@ export const sentences5: Sentence[] = [
 export const unit5: Unit = {
   id: 5,
   section: 'Building sentences',
-  title: 'Describing words agree',
+  title: 'Describing things',
   anchor: 's5-anchor',
   stops: [
     {
-      id: '5.1', title: 'Endings match', adds: 'adjective', anchor: 's5-anchor',
+      id: '5.1', title: 'Red apple, red apples', adds: 'adjective', anchor: 's5-anchor',
       focus: ['maca', 'vermelho', 'bom'], swaps: ['s5-tomates', 's5-vinho-tinto'], build: ['s5-anchor'],
       ideas: [
         {
           title: 'Back to endings that match',
           text: [
-            'You met this in stop 0.4: a describing word changes its ending to match its noun.',
+            'You met this in stop 0.4: an adjective changes its ending to match its noun.',
             'Now with all four forms, and with more words. The pattern is the same every time:',
           ],
           visual: 'agreement',
@@ -67,20 +67,20 @@ export const unit5: Unit = {
         },
       ],
       points: [
-        'A describing word takes the same ending as its noun: o bolo delicioso, a sopa deliciosa.',
+        'An adjective takes the same ending as its noun: o bolo delicioso, a sopa deliciosa.',
         'In the plural both add -s: as maçãs vermelhas, os tomates maduros.',
       ],
     },
     {
-      id: '5.2', title: 'Endings in -e stay the same', adds: 'adjective', anchor: 's5-sopa-quente',
+      id: '5.2', title: "Words that don't change: grande, quente", adds: 'adjective', anchor: 's5-sopa-quente',
       focus: ['sopa', 'quente'], swaps: ['s3-pao-quente'], build: ['s5-sopa-quente'],
       points: ['Words ending in -e (quente, grande, triste) are the same for o and a words.', 'Their plural just adds -s: quentes, grandes.'],
     },
     {
-      id: '5.3', title: 'Muito', adds: 'little', anchor: 's5-esta-sopa',
+      id: '5.3', title: 'Very: muito', adds: 'little', anchor: 's5-esta-sopa',
       focus: ['muito', 'bom'], swaps: ['s5-anchor'], build: ['s5-esta-sopa'],
       points: [
-        'Muito before a describing word means "very" and never changes: muito boa.',
+        'Muito before an adjective means "very" and never changes: muito boa.',
         'Muito before a noun means "a lot of" and agrees: muitas maçãs.',
       ],
     },
@@ -93,7 +93,7 @@ export const unit5: Unit = {
       ],
     },
     {
-      id: '5.5', title: 'Build the sentence', adds: 'sentence', anchor: 's5-casa-pequena',
+      id: '5.5', title: 'Put it all together', adds: 'sentence', anchor: 's5-casa-pequena',
       focus: [], swaps: [], build: ['s5-casa-pequena', 's5-tomates', 's5-vinho-tinto'],
       points: ['Wine is the exception to remember: vinho tinto for red wine, vermelho for everything else.'],
     },

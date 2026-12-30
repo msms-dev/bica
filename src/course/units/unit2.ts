@@ -90,7 +90,7 @@ export const sentences2: Sentence[] = [
 export const unit2: Unit = {
   id: 2,
   section: 'Foundations',
-  title: 'Ser, who, o and a',
+  title: 'I am, you are, the',
   anchor: 's2-anchor',
   stops: [
     {
@@ -193,7 +193,7 @@ export const unit2: Unit = {
           title: 'More than one: -s, os and as, and são',
           text: [
             'For more than one, three things change: the noun adds -s, o and a become os and as, and é becomes são.',
-            'The describing word adds -s too, so everything matches:',
+            'The adjective adds -s too, so everything matches:',
           ],
           visual: 'plural',
           after: ['Words ending in -ão change more: pão becomes pães. You will meet the others as they come.'],

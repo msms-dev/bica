@@ -1,4 +1,4 @@
-// Unit 10 · Habits and pronouns.
+// Unit 10 · How things used to be.
 import type { Sentence, Unit } from '../types.ts';
 
 export const sentences10: Sentence[] = [
@@ -57,7 +57,7 @@ export const sentences10: Sentence[] = [
 export const unit10: Unit = {
   id: 10,
   section: 'Fluency',
-  title: 'Habits and pronouns',
+  title: 'How things used to be',
   anchor: 's10-anchor',
   stops: [
     {
@@ -76,12 +76,12 @@ export const unit10: Unit = {
       points: ['This past sets the scene: estava a chover (it was raining).', 'The past from Unit 9 says what happened: ontem fui ao mercado.'],
     },
     {
-      id: '10.3', title: 'Verbs with -se', adds: 'pronoun', anchor: 's10-levanto',
+      id: '10.3', title: 'Myself verbs: levantar-se', adds: 'pronoun', anchor: 's10-levanto',
       focus: ['levantar-se', 'me'], swaps: ['s10-lembro'], build: ['s10-levanto'],
       points: ['levantar-se (to get up), lembrar-se (to remember), chamar-se (to be called)', 'The pronoun matches the person: levanto-me, levantas-te, levanta-se.'],
     },
     {
-      id: '10.4', title: 'Before or after the verb?', adds: 'pronoun', anchor: 's10-domingo',
+      id: '10.4', title: 'Where me, te and se go', adds: 'pronoun', anchor: 's10-domingo',
       focus: ['nao', 'me'], swaps: ['s10-vejo-o', 's10-nao-o-vejo', 's10-sal'], build: ['s10-domingo'],
       points: [
         'After the verb by default: vejo-o, dá-me, levanto-me.',
@@ -89,7 +89,7 @@ export const unit10: Unit = {
       ],
     },
     {
-      id: '10.5', title: 'Build the sentence', adds: 'sentence', anchor: 's10-anchor',
+      id: '10.5', title: 'Put it all together', adds: 'sentence', anchor: 's10-anchor',
       focus: [], swaps: [], build: ['s10-anchor', 's10-avo', 's10-sal'],
       points: ['Todos os dias = every day. Ao domingo = on Sundays.'],
     },

@@ -19,12 +19,17 @@ export default function UnitScreen() {
   const following = unitById[unit.id + 1];
   const nextId = unit.stops.find((s) => !state.stops[s.id])?.id ?? null;
   const [selected, setSelected] = useState<string | null>(null);
-  // Open with the next stop (or the top of a finished line) in sight.
+  // Open with the next stop in sight.
   const scroller = useRef<ScrollViewInstance>(null);
   const [sceneTop, setSceneTop] = useState(0);
+  // A finished line opens at the bottom, by the water where it starts.
+  const finished = !nextId;
   const focus = useCallback(
-    (y: number) => requestAnimationFrame(() => scroller.current?.scrollTo({ y: Math.max(0, sceneTop + y - 240), animated: false })),
-    [sceneTop],
+    (y: number) =>
+      requestAnimationFrame(() =>
+        finished ? scroller.current?.scrollToEnd({ animated: false }) : scroller.current?.scrollTo({ y: Math.max(0, sceneTop + y - 240), animated: false }),
+      ),
+    [sceneTop, finished],
   );
   const shown = selected ?? nextId ?? unit.stops[0]?.id ?? null;
 

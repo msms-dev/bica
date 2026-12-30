@@ -44,7 +44,7 @@ export const sentences11: Sentence[] = [
 export const unit11: Unit = {
   id: 11,
   section: 'Fluency',
-  title: 'Would, could, if',
+  title: 'Wishes, maybes and ifs',
   anchor: 's11-anchor',
   stops: [
     {
@@ -53,7 +53,7 @@ export const unit11: Unit = {
       points: ['In Portugal the "used to" form is the polite one: queria (I\'d like), podia (could you).', 'Gostava de… means "I\'d like to…".'],
     },
     {
-      id: '11.2', title: 'After espero que and talvez', adds: 'verb', anchor: 's11-espero',
+      id: '11.2', title: 'Hoping and maybe', adds: 'verb', anchor: 's11-espero',
       focus: ['esperar', 'que', 'gostar'], swaps: ['s11-talvez', 's11-quero-que'], build: ['s11-espero'],
       points: [
         'After wishes and doubts the verb changes form: espero que gostes, talvez chova.',
@@ -61,7 +61,7 @@ export const unit11: Unit = {
       ],
     },
     {
-      id: '11.3', title: 'If and when', adds: 'verb', anchor: 's11-quando-chegares',
+      id: '11.3', title: 'If and when you get there', adds: 'verb', anchor: 's11-quando-chegares',
       focus: ['quando', 'chegar', 'ligar'], swaps: ['s11-se-puder'], build: ['s11-quando-chegares'],
       points: [
         'After se and quando about the future, Portuguese uses a special form: quando chegares, se puder.',
@@ -69,7 +69,7 @@ export const unit11: Unit = {
       ],
     },
     {
-      id: '11.4', title: 'Build the sentence', adds: 'sentence', anchor: 's11-anchor',
+      id: '11.4', title: 'Put it all together', adds: 'sentence', anchor: 's11-anchor',
       focus: [], swaps: [], build: ['s11-anchor', 's11-talvez', 's11-podia'],
       points: ['Se tiver tempo, gostava de… is a whole sentence of this unit in one.'],
     },

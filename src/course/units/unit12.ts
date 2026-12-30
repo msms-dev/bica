@@ -1,4 +1,4 @@
-// Unit 12 · Keep going: real conversations and a short reading text, using everything so far.
+// Unit 12 · Out and about in Portugal: real conversations and a short reading text, using everything so far.
 import type { Sentence, Unit } from '../types.ts';
 
 export const sentences12: Sentence[] = [
@@ -106,7 +106,7 @@ export const sentences12: Sentence[] = [
 export const unit12: Unit = {
   id: 12,
   section: 'Fluency',
-  title: 'Keep going',
+  title: 'Out and about in Portugal',
   anchor: 's12-para',
   stops: [
     {
@@ -159,7 +159,7 @@ export const unit12: Unit = {
       points: ['Read it through, then tap each line to hear it.', 'De autocarro = by bus. À noite = in the evening.'],
     },
     {
-      id: '12.5', title: 'Para + a person ending', adds: 'verb', anchor: 's12-para',
+      id: '12.5', title: 'For us to buy: para comprarmos', adds: 'verb', anchor: 's12-para',
       focus: ['para', 'comprar'], swaps: ['s6-presente'], build: ['s12-para'],
       points: [
         'After para, the dictionary form can take a person ending: para comprarmos (for us to buy).',

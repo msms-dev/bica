@@ -1,5 +1,5 @@
 // Unit 0 · How a sentence works.
-// First the building blocks (what a noun, verb, describing word, pronoun and little word are),
+// First the building blocks (what a noun, verb, adjective, pronoun and little word are),
 // then the whole shape of a Portuguese sentence before any vocabulary drills.
 import type { Sentence, Unit } from '../types.ts';
 
@@ -219,12 +219,12 @@ export const unit0: Unit = {
       ],
     },
     {
-      id: '0.4', title: 'Describing words (adjectives)', adds: 'adjective', anchor: 's0-hot-soup',
+      id: '0.4', title: 'Adjectives: describing words', adds: 'adjective', anchor: 's0-hot-soup',
       focus: ['quente', 'frio', 'bom'], swaps: [], build: [],
       concept: {
         part: 'adjective',
-        question: 'What is a describing word?',
-        what: 'A describing word, called an adjective, tells you more about a noun: what it is like, its size, colour or temperature.',
+        question: 'What is an adjective?',
+        what: 'An adjective is a describing word. It tells you more about a noun: what it is like, its size, colour or temperature.',
         english: 'I like [hot] soup and [cold] water.',
         examples: ['big', 'small', 'new', 'tired', 'nice'],
         spot: ['s0-cold-coffee', 's0-cold-water', 's0-good-wine'],
@@ -232,15 +232,15 @@ export const unit0: Unit = {
           {
             title: 'It comes after the noun',
             text: [
-              'In English the describing word comes first: hot soup. In Portuguese it usually comes after: sopa quente, "soup hot".',
+              'In English the adjective comes first: hot soup. In Portuguese it usually comes after: sopa quente, "soup hot".',
               'So café frio is "cold coffee", and água fria is "cold water".',
             ],
           },
           {
             title: 'Its ending matches the noun',
             text: [
-              'Remember that every noun is masculine or feminine? The describing word changes its ending to match, and to match "more than one" too.',
-              'For most describing words the rule is always the same: -o for masculine, -a for feminine, then add -s for more than one.',
+              'Remember that every noun is masculine or feminine? The adjective changes its ending to match, and to match "more than one" too.',
+              'For most adjectives the rule is always the same: -o for masculine, -a for feminine, then add -s for more than one.',
             ],
             visual: 'agreement',
             after: [
@@ -252,7 +252,7 @@ export const unit0: Unit = {
         ],
       },
       points: [
-        'In Bica, describing words are always green.',
+        'In Bica, adjectives are always green.',
         'They come after the noun, and their ending matches it: café frio, água fria.',
       ],
     },
@@ -293,7 +293,7 @@ export const unit0: Unit = {
       ],
     },
     {
-      id: '0.7', title: 'Little function words: the glue', adds: 'little', anchor: 's0-no-coffee',
+      id: '0.7', title: 'Little words: not, of, the, and', adds: 'little', anchor: 's0-no-coffee',
       focus: ['nao', 'de'], swaps: [], build: [],
       concept: {
         part: 'little',

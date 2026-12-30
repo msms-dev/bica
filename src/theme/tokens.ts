@@ -44,7 +44,7 @@ export const partColor: Record<Part, { fill: string; ink: string; bar: string; l
   pronoun: { fill: '#E4DAFF', ink: '#4A2F96', bar: '#6B4FC4', label: 'pronoun' },
   verb: { fill: '#FFDCCD', ink: '#9A3612', bar: '#D2541F', label: 'verb' },
   noun: { fill: '#D6E4FA', ink: '#17406F', bar: '#1D4E89', label: 'noun' },
-  adjective: { fill: '#D5EEDC', ink: '#245433', bar: '#2F7D46', label: 'describing word' },
+  adjective: { fill: '#D5EEDC', ink: '#245433', bar: '#2F7D46', label: 'adjective' },
   little: { fill: '#FBEFC4', ink: '#6B4E00', bar: '#B08300', label: 'little function word' },
 };
 

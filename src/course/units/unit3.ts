@@ -55,7 +55,7 @@ export const sentences3: Sentence[] = [
 export const unit3: Unit = {
   id: 3,
   section: 'Foundations',
-  title: 'Ser e estar',
+  title: 'Two ways to say "is"',
   anchor: 's3-anchor',
   stops: [
     {
@@ -84,7 +84,7 @@ export const unit3: Unit = {
           title: 'Bom or bem?',
           text: [
             'Both translate as "good", but they do different jobs.',
-            'Bom (boa for feminine words) describes a thing or a person: o café é bom, boa tarde. It is a describing word.',
+            'Bom (boa for feminine words) describes a thing or a person: o café é bom, boa tarde. It is an adjective.',
             'Bem describes how something is going or done: estou bem (I am fine), está tudo bem (all good), falas bem (you speak well). It never changes its ending.',
           ],
           visual: 'bomBem',
@@ -98,7 +98,7 @@ export const unit3: Unit = {
       ],
     },
     {
-      id: '3.5', title: 'Build the sentence', adds: 'sentence', anchor: 's3-anchor',
+      id: '3.5', title: 'Put it all together', adds: 'sentence', anchor: 's3-anchor',
       focus: [], swaps: [], build: ['s3-anchor', 's3-pedro-casa', 's3-cansado'],
       points: ['Thing + está + how it is. You can now describe things around you.'],
     },

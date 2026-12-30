@@ -1,4 +1,4 @@
-// Unit 8 · Future and now.
+// Unit 8 · Plans and right now.
 import type { Sentence, Unit } from '../types.ts';
 
 export const sentences8: Sentence[] = [
@@ -43,7 +43,7 @@ export const sentences8: Sentence[] = [
 export const unit8: Unit = {
   id: 8,
   section: 'Moving in time',
-  title: 'Future and now',
+  title: 'Plans and right now',
   anchor: 's8-anchor',
   stops: [
     {
@@ -70,7 +70,7 @@ export const unit8: Unit = {
       points: ['Que horas são? São três horas. For one o\'clock: é uma hora.', 'e meia = half past · e um quarto = quarter past'],
     },
     {
-      id: '8.5', title: 'Build the sentence', adds: 'sentence', anchor: 's8-anchor',
+      id: '8.5', title: 'Put it all together', adds: 'sentence', anchor: 's8-anchor',
       focus: [], swaps: [], build: ['s8-anchor', 's8-estou-a', 's8-sabado'],
       points: ['Vou + verb for plans, estou a + verb for right now.'],
     },

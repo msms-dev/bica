@@ -49,7 +49,7 @@ export const sentences9: Sentence[] = [
 export const unit9: Unit = {
   id: 9,
   section: 'Moving in time',
-  title: 'The past',
+  title: 'What you did',
   anchor: 's9-anchor',
   stops: [
     {
@@ -63,12 +63,12 @@ export const unit9: Unit = {
       points: ['comer: comi · comeste · comeu · comemos · comeram', 'abrir: abri · abriste · abriu · abrimos · abriram'],
     },
     {
-      id: '9.3', title: 'Fui, tive, fiz, estive', adds: 'verb', anchor: 's9-fui',
+      id: '9.3', title: 'I went, I had, I did, I was', adds: 'verb', anchor: 's9-fui',
       focus: ['ir'], swaps: ['s9-estive', 's9-semana', 's9-tive'], build: ['s9-fui'],
       points: ['ir and ser share the same past: fui · foste · foi · fomos · foram.', 'ter → tive · fazer → fiz · estar → estive'],
     },
     {
-      id: '9.4', title: 'Já and ainda não', adds: 'little', anchor: 's9-ja-comeste',
+      id: '9.4', title: 'Already and not yet', adds: 'little', anchor: 's9-ja-comeste',
       focus: ['ja', 'comer'], swaps: ['s9-ainda-nao'], build: ['s9-ainda-nao'],
       points: [
         'Portuguese uses this simple past where English says "have done": Já comeste? = Have you eaten yet?',
@@ -76,7 +76,7 @@ export const unit9: Unit = {
       ],
     },
     {
-      id: '9.5', title: 'Build the sentence', adds: 'sentence', anchor: 's9-semana',
+      id: '9.5', title: 'Put it all together', adds: 'sentence', anchor: 's9-semana',
       focus: [], swaps: [], build: ['s9-semana', 's9-estive', 's9-gostei'],
       points: ['Time word, past verb, the rest: na semana passada fiz um bolo.'],
     },

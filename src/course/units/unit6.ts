@@ -52,31 +52,31 @@ export const sentences6: Sentence[] = [
 export const unit6: Unit = {
   id: 6,
   section: 'Building sentences',
-  title: 'Little function words: no, na, do, da',
+  title: 'In the, of the, to the',
   anchor: 's6-anchor',
   stops: [
     {
-      id: '6.1', title: 'Em + o = no', adds: 'little', anchor: 's6-porto',
+      id: '6.1', title: 'In the: no, na', adds: 'little', anchor: 's6-porto',
       focus: ['no', 'porto'], swaps: ['s6-cafe-mesa'], build: ['s6-porto'],
       points: ['em + o = no · em + a = na · em + os = nos · em + as = nas', 'em + um = num · em + uma = numa'],
     },
     {
-      id: '6.2', title: 'De + o = do', adds: 'little', anchor: 's6-anchor',
+      id: '6.2', title: 'Of the: do, da', adds: 'little', anchor: 's6-anchor',
       focus: ['na', 'mesa', 'da', 'cozinha'], swaps: ['s6-minha-casa'], build: ['s6-anchor'],
       points: ['de + o = do · de + a = da · de + os = dos · de + as = das', 'A mesa da cozinha is "the kitchen table", literally "the table of the kitchen".'],
     },
     {
-      id: '6.3', title: 'A + o = ao', adds: 'little', anchor: 's6-mercado',
+      id: '6.3', title: 'To the: ao, à', adds: 'little', anchor: 's6-mercado',
       focus: ['ir', 'ao', 'mercado'], swaps: ['s6-praia'], build: ['s6-mercado'],
       points: ['a + o = ao · a + a = à', 'ir: vou · vais · vai · vamos · vão'],
     },
     {
-      id: '6.4', title: 'Para and de', adds: 'little', anchor: 's6-presente',
+      id: '6.4', title: 'For and from: para, de', adds: 'little', anchor: 's6-presente',
       focus: ['para', 'ti'], swaps: ['s6-copo'], build: ['s6-copo'],
       points: ['Para means "for" or "to". After para, tu becomes ti: para ti.', 'De joins two nouns: um copo de água, a glass of water.'],
     },
     {
-      id: '6.5', title: 'O meu, a minha', adds: 'little', anchor: 's6-irmao',
+      id: '6.5', title: 'My: o meu, a minha', adds: 'little', anchor: 's6-irmao',
       focus: ['meu', 'irmao', 'num'], swaps: ['s6-minha-casa'], build: ['s6-irmao'],
       points: [
         'In Portugal, "my" usually takes the article: o meu irmão, a minha casa.',
@@ -84,7 +84,7 @@ export const unit6: Unit = {
       ],
     },
     {
-      id: '6.6', title: 'Build the sentence', adds: 'sentence', anchor: 's6-anchor',
+      id: '6.6', title: 'Put it all together', adds: 'sentence', anchor: 's6-anchor',
       focus: [], swaps: [], build: ['s6-anchor', 's6-praia', 's6-minha-casa'],
       points: ['Little function words join up with the article after them. Listen for no, na, do, da, ao and à.'],
     },

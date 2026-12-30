@@ -29,7 +29,7 @@ type Drill =
   | { item: GymItem; kind: 'agree'; token: number; forms: string[] }
   | { item: GymItem; kind: 'conj'; q: ConjQuestion };
 
-/** The first describing word in a sentence whose ending can change, for "fix the ending". */
+/** The first adjective in a sentence whose ending can change, for "fix the ending". */
 function agreeTarget(sentenceId: string): { token: number; forms: string[] } | null {
   const s = sentenceById[sentenceId];
   for (let i = 0; i < s.tokens.length; i++) {

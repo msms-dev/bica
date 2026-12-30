@@ -1,5 +1,5 @@
 // The grammar names behind Bica's plain ones, shown alongside them so the terms become familiar:
-// "describing word (adjective)", "little word · preposition".
+// "little function word" with "function word: article, preposition and friends".
 import type { Part } from './types.ts';
 
 export const GRAMMAR_NAME: Record<Part, string> = {

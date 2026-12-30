@@ -111,7 +111,7 @@ function topic(
 ): Unit {
   const s: Stop[] = stops.map((x, n) => ({ id: `${id}.${n + 1}`, adds: 'noun', build: [x.anchor], ...x }));
   s.push({
-    id: `${id}.${stops.length + 1}`, title: 'Build the sentence', adds: 'sentence', anchor: stops[0].anchor,
+    id: `${id}.${stops.length + 1}`, title: 'Put it all together', adds: 'sentence', anchor: stops[0].anchor,
     focus: [], swaps: [], build: stops.map((x) => x.anchor), points: ['Put the new words to work.'],
   });
   return { id, section: 'More words', title, anchor: stops[0].anchor, stops: s };

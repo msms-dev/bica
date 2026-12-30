@@ -1,4 +1,4 @@
-// Unit 7 · Questions and não.
+// Unit 7 · Asking questions, saying no.
 import type { Sentence, Unit } from '../types.ts';
 
 export const sentences7: Sentence[] = [
@@ -58,7 +58,7 @@ export const sentences7: Sentence[] = [
 export const unit7: Unit = {
   id: 7,
   section: 'Building sentences',
-  title: 'Questions and não',
+  title: 'Asking questions, saying no',
   anchor: 's7-anchor',
   stops: [
     {
@@ -72,7 +72,7 @@ export const unit7: Unit = {
       points: ['o que (what) · quem (who) · onde (where) · quando (when) · como (how) · quanto (how much) · porquê (why)'],
     },
     {
-      id: '7.3', title: 'É que', adds: 'little', anchor: 's7-anchor',
+      id: '7.3', title: 'The everyday way to ask: onde é que…?', adds: 'little', anchor: 's7-anchor',
       focus: ['onde', 'ser', 'que', 'comprar'], swaps: ['s7-porque'], build: ['s7-anchor'],
       points: [
         'People in Portugal often add é que after a question word: onde é que compras…?',
@@ -80,7 +80,7 @@ export const unit7: Unit = {
       ],
     },
     {
-      id: '7.4', title: 'Never, nothing, nobody', adds: 'little', anchor: 's7-nada',
+      id: '7.4', title: 'Never, nothing, nobody: não… nada', adds: 'little', anchor: 's7-nada',
       focus: ['nao', 'nada'], swaps: ['s7-nunca', 's7-ninguem'], build: ['s7-nunca'],
       points: [
         'After the verb, nada, ninguém and nunca keep não in front: não quero nada.',
@@ -88,7 +88,7 @@ export const unit7: Unit = {
       ],
     },
     {
-      id: '7.5', title: 'Pronouns jump in front', adds: 'pronoun', anchor: 's7-lembro',
+      id: '7.5', title: 'Não me lembro: where me goes', adds: 'pronoun', anchor: 's7-lembro',
       focus: ['me', 'lembrar-se'], swaps: ['s7-conheco', 's1-como'], build: ['s7-conheco'],
       points: [
         'After não and after question words, me, te and se move in front of the verb: não me lembro, como te chamas?',
@@ -96,7 +96,7 @@ export const unit7: Unit = {
       ],
     },
     {
-      id: '7.6', title: 'Build the sentence', adds: 'sentence', anchor: 's7-anchor',
+      id: '7.6', title: 'Put it all together', adds: 'sentence', anchor: 's7-anchor',
       focus: [], swaps: [], build: ['s7-anchor', 's7-nada', 's7-quanto'],
       points: ['You can now ask and answer: where, what, who, when and how much.'],
     },
