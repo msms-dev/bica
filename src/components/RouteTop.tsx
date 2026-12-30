@@ -1,5 +1,5 @@
 // The top of the Route: which unit you're on, written straight on the sky (tap it for the Map),
-// and your streak as a tram-yellow badge (tap it for this week).
+// and your streak as a tram-yellow badge (tap it for this week). The badge's flame is filled once you have a streak.
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -52,13 +52,13 @@ function StreakBadge({ streak, onPress }: { streak: number; onPress: () => void 
         paddingVertical: 6,
       })}
     >
-      <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={colors.tramInk} strokeWidth={2.2} strokeLinejoin="round">
-        {/* a little tram, front on */}
-        <Path d="M6 4h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM4 11h16M9 21l1.5-3M15 21l-1.5-3" />
+      {/* a lively flame, filled once the streak is going, an outline at 0 */}
+      <Svg width={24} height={24} viewBox="0 0 24 24" fill={on ? colors.tramInk : 'none'} stroke={on ? colors.tramInk : colors.muted} strokeWidth={1.8} strokeLinejoin="round">
+        <Path d="M14 1.5c0 4.5 4.5 6.5 4.5 12.5a6.5 6.5 0 0 1-13 0c0-3.6 1.4-6.4 3.4-8.4.2 3 1 4.8 2.6 5.6C10.6 7.6 11.6 4 14 1.5z" />
       </Svg>
       <View>
-        <Text style={{ fontFamily: fonts.condBold, fontSize: 26, lineHeight: 28, color: colors.tramInk }}>{streak}</Text>
-        <Text style={{ fontFamily: fonts.cond, fontSize: 12, lineHeight: 13, color: colors.tramInk }}>day streak</Text>
+        <Text style={{ fontFamily: fonts.condBold, fontSize: 26, lineHeight: 28, color: on ? colors.tramInk : colors.muted }}>{streak}</Text>
+        <Text style={{ fontFamily: fonts.cond, fontSize: 12, lineHeight: 13, color: on ? colors.tramInk : colors.muted }}>day streak</Text>
       </View>
     </Pressable>
   );
