@@ -279,7 +279,7 @@ export default function StopScreen() {
         <TileBuilder key={step.sentenceId + i} sentence={sentenceById[step.sentenceId]} onDone={answered} />
       ) : null}
 
-      {step.kind === 'say' ? <SayIt sentence={anchor.pt} english={anchor.en} /> : null}
+      {step.kind === 'say' ? <SayIt sentence={anchor.pt} english={anchor.en} clipId={anchor.id} /> : null}
 
       {step.kind === 'forms' ? <FormsTable verbId={step.verbId} tense={step.tense} /> : null}
 

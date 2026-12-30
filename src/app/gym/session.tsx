@@ -11,6 +11,8 @@ import { tokenOffsets } from '../../course/offsets.ts';
 import { useStore } from '../../engine/store.tsx';
 import { gymQueue, type GymItem } from '../../engine/learner.ts';
 import { Button, Muted, Screen } from '../../components/ui.tsx';
+import { SayIt } from '../../components/SayIt.tsx';
+import { sayItAvailable } from '../../engine/features.ts';
 import { PunchHoles } from '../../components/journey.tsx';
 import { Guarda, LessonGuarda } from '../../components/Guarda.tsx';
 import { shuffle, Choice, PlayButtons, SentenceView, TileBuilder, adjectiveForms, meaningOptions } from '../../components/bica.tsx';
@@ -23,6 +25,7 @@ type Drill =
   | { item: GymItem; kind: 'listen' }
   | { item: GymItem; kind: 'build' }
   | { item: GymItem; kind: 'hear' }
+  | { item: GymItem; kind: 'say' }
   | { item: GymItem; kind: 'agree'; token: number; forms: string[] }
   | { item: GymItem; kind: 'conj'; q: ConjQuestion };
 
@@ -40,6 +43,8 @@ function drillFor(item: GymItem, n: number, tenses: Tense[]): Drill {
   if (item.kind === 'sentence') {
     const agree = agreeTarget(item.id);
     const turn = n % 4;
+    // Speaking practice, every other time a sentence would be "listen and tap", in Bica's own build.
+    if (sayItAvailable && turn === 0 && Math.floor(n / 4) % 2 === 1) return { item, kind: 'say' };
     if (turn === 3 && agree) return { item, kind: 'agree', ...agree };
     if (turn === 2) return { item, kind: 'hear' };
     return { item, kind: turn === 1 ? 'build' : 'listen' };
@@ -202,6 +207,7 @@ export default function GymSession() {
               onDone={(ok) => answer(d, ok)}
             />
           ) : null}
+          {d.kind === 'say' ? <SayDrill key={i} sentenceId={d.item.id} onDone={(ok) => answer(d, ok)} onSkip={() => setI((n) => n + 1)} /> : null}
           {d.kind === 'listen' || d.kind === 'build' ? (
             <TileBuilder key={i} sentence={sentenceById[d.item.id]} mode={d.kind === 'listen' ? 'listen' : 'english'} onDone={(ok) => answer(d, ok)} />
           ) : null}
@@ -218,5 +224,19 @@ export default function GymSession() {
         </View>
       )}
     </Screen>
+  );
+}
+
+/** Say a sentence you've built before. Continue counts the last try; Skip moves on without marking it. */
+function SayDrill({ sentenceId, onDone, onSkip }: { sentenceId: string; onDone: (ok: boolean) => void; onSkip: () => void }) {
+  const [last, setLast] = useState<boolean | null>(null);
+  const s = sentenceById[sentenceId];
+  return (
+    <View style={{ gap: 12 }}>
+      <Text style={{ fontFamily: fonts.bold, fontSize: 24, color: colors.ink }}>Say this sentence</Text>
+      <SayIt sentence={s.pt} english={s.en} clipId={s.id} onDone={setLast} />
+      {last !== null ? <Button kind={last ? 'good' : 'primary'} label="Continue" onPress={() => onDone(last)} /> : null}
+      <Button kind="ghost" label="Can't speak now: skip" onPress={onSkip} />
+    </View>
   );
 }
