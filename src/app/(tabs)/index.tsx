@@ -67,12 +67,16 @@ export default function RouteScreen() {
 
   // Start the view with the yellow stop in sight.
   const [sceneTop, setSceneTop] = useState(0);
+  const focusedFor = useRef<string | null>(null);
   const focus = useCallback(
     (y: number) => {
-      const t = setTimeout(() => scroller.current?.scrollTo({ y: Math.max(0, sceneTop + y - 330), animated: false }), 30);
-      return () => clearTimeout(t);
+      // Once for each next stop, so it doesn't jump while you're scrolling around.
+      const key = `${unitId}:${nextId ?? 'end'}`;
+      if (focusedFor.current === key) return;
+      focusedFor.current = key;
+      requestAnimationFrame(() => scroller.current?.scrollTo({ y: Math.max(0, sceneTop + y - 240), animated: false }));
     },
-    [sceneTop],
+    [sceneTop, unitId, nextId],
   );
 
   const footer = picked ? (
@@ -81,9 +85,8 @@ export default function RouteScreen() {
     <StopCard stop={next} isNext />
   ) : undefined;
 
-  return (
-    <Screen grid scrollRef={scroller} footer={footer}>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
+  const header = (
+    <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Unit ${unit.id}, ${place.name}: ${unit.title}. Open the Map`}
@@ -110,7 +113,10 @@ export default function RouteScreen() {
           </Text>
         </View>
       </View>
+  );
 
+  return (
+    <Screen grid scrollRef={scroller} footer={footer} header={header}>
       {says ? (
         <View style={{ alignSelf: 'flex-start', maxWidth: '86%', backgroundColor: colors.surface, borderRadius: radius.lg, borderBottomWidth: 3, borderColor: colors.ledge, paddingHorizontal: 14, paddingVertical: 10 }}>
           <Text style={{ fontFamily: fonts.sansMedium, fontSize: 15, lineHeight: 21, color: colors.ink }}>{says}</Text>

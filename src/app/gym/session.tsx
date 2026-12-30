@@ -11,6 +11,7 @@ import { tokenOffsets } from '../../course/offsets.ts';
 import { useStore } from '../../engine/store.tsx';
 import { gymQueue, type GymItem } from '../../engine/learner.ts';
 import { Button, Muted, Screen } from '../../components/ui.tsx';
+import { PunchHoles } from '../../components/journey.tsx';
 import { Guarda, LessonGuarda } from '../../components/Guarda.tsx';
 import { shuffle, Choice, PlayButtons, SentenceView, TileBuilder, adjectiveForms, meaningOptions } from '../../components/bica.tsx';
 import { colors, fonts, partColor, radius } from '../../theme/tokens.ts';
@@ -111,24 +112,24 @@ export default function GymSession() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="End workout" onPress={() => router.back()} style={{ width: 44, height: 44, justifyContent: 'center' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="End practice" onPress={() => router.back()} style={{ width: 44, height: 44, justifyContent: 'center' }}>
           <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={colors.muted} strokeWidth={2} strokeLinecap="round">
             <Path d="M6 6l12 12M18 6 6 18" />
           </Svg>
         </Pressable>
-        <View style={{ flex: 1, height: 10, borderRadius: 5, backgroundColor: colors.surfaceInset, overflow: 'hidden' }}>
-          <View style={{ width: `${drills.length ? (i / drills.length) * 100 : 100}%`, height: 10, borderRadius: 5, backgroundColor: colors.warn }} />
-        </View>
-        {!finished ? <LessonGuarda /> : null}
+        <PunchHoles
+          holes={drills.map((_, n) => (n < i || finished ? 'done' : n === i ? 'now' : 'todo'))}
+          size={drills.length > 16 ? 9 : drills.length > 12 ? 12 : 16}
+          style={{ flex: 1 }}
+        />
+        {!finished ? <LessonGuarda size={40} /> : null}
       </View>
 
       {!finished && d ? (
         <>
-          <View style={{ alignSelf: 'flex-start', backgroundColor: colors.warnTint, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
-            <Text style={{ fontFamily: fonts.sansSemi, fontSize: 12, color: colors.warn }}>
-              Gym · drill {i + 1} of {drills.length}
-            </Text>
-          </View>
+          <Text style={{ fontFamily: fonts.cond, fontSize: 15, color: colors.muted }}>
+            Gym, drill {i + 1} of {drills.length}
+          </Text>
           {d.kind === 'meaning' ? (
             <Choice
               key={i}
@@ -143,7 +144,7 @@ export default function GymSession() {
           {d.kind === 'conj' ? (
             <Choice
               key={i}
-              sub={`Verb forms · ${TENSES.find((t) => t.id === d.q.tense)!.name.toLowerCase()} · ${wordById[d.item.id].en}`}
+              sub={`Verb forms, ${TENSES.find((t) => t.id === d.q.tense)!.name.toLowerCase()}: ${wordById[d.item.id].en}`}
               prompt=""
               header={
                 <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>

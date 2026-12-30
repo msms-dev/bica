@@ -131,7 +131,7 @@ export default function TourScreen() {
     },
     {
       title: 'Your Route',
-      says: 'The Route tab is the tram line for the unit you’re on. The yellow stop is next. Tap any stop to see what it teaches, then Start lesson.',
+      says: 'The Route tab is the unit you’re on, as a tram line up a hill. The yellow stop is next. Tap any stop to see its ticket, then Start.',
       body: <MiniLine />,
     },
     {
@@ -139,10 +139,10 @@ export default function TourScreen() {
       says: 'Three more tabs along the bottom.',
       body: (
         <View style={{ gap: 8 }}>
-          <Row icon={<LineIcon color={colors.accent} size={20} />} title="Route" text="Today’s tram line and your next stop." />
-          <Row icon={<MapIcon color={colors.accent} size={20} />} title="Map" text={`The whole journey: ${ALL_STOPS.length} stops in seven sections, from first words to real conversations, more verbs, everyday vocabulary and Portuguese sayings.`} />
+          <Row icon={<LineIcon color={colors.accent} size={20} />} title="Route" text="The unit you’re on and your next stop." />
+          <Row icon={<MapIcon color={colors.accent} size={20} />} title="Map" text={`The whole journey around Portugal, from Lisboa to the Algarve: ${ALL_STOPS.length} stops, from first words to real conversations and Portuguese sayings.`} />
           <Row icon={<GymIcon color={colors.accent} size={20} />} title="Gym" text="A few minutes a day on what you’ve learned. Words come back just before you’d forget them." />
-          <Row icon={<MeIcon color={colors.accent} size={20} />} title="Me" text="Theme words (food, travel, work, family), voice speed, daily goal, reminders and this tour." />
+          <Row icon={<MeIcon color={colors.accent} size={20} />} title="Me" text="Your passport, with a stamp for every place. Also theme words, voice speed, daily goal, reminders and this tour." />
         </View>
       ),
     },

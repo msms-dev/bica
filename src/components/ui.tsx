@@ -73,6 +73,7 @@ function useKeyboardOpen(): boolean {
 export function Screen({
   children,
   footer,
+  header,
   scroll = true,
   pad = true,
   grid = false,
@@ -82,6 +83,8 @@ export function Screen({
   /** Lets a screen scroll itself, e.g. back up to the top. */
   scrollRef?: React.Ref<ScrollViewInstance>;
   footer?: React.ReactNode;
+  /** Stays put at the top while the rest scrolls. */
+  header?: React.ReactNode;
   scroll?: boolean;
   pad?: boolean;
   /** The deeper sky behind the four tab screens. Pages you tap into stay light. */
@@ -90,6 +93,7 @@ export function Screen({
   const keyboardOpen = useKeyboardOpen();
   return (
     <SafeAreaView style={[s.screen, grid && { backgroundColor: colors.sky }]} edges={['top', 'left', 'right']}>
+      {header ? <View style={[s.screenPad, { paddingBottom: 8 }]}>{header}</View> : null}
       {scroll ? (
         <ScrollView
           ref={scrollRef}

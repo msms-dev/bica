@@ -3,6 +3,7 @@
 import { Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
 import { ALL_STOPS } from '../../course/index.ts';
 import { PLACES, placeById, unitsOfPlace, type PlaceId } from '../../course/places.ts';
 import { useStore } from '../../engine/store.tsx';
@@ -32,6 +33,7 @@ export default function ArriveScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.accent }}>
+      <StatusBar style="light" />
       <View style={{ flex: 1, padding: 20, gap: 22, justifyContent: 'space-between' }}>
         <View style={{ gap: 24, paddingTop: 20 }}>
           <View style={{ alignItems: 'center', gap: 4 }}>

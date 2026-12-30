@@ -608,7 +608,6 @@ export function Peeks({ peeks }: { peeks: { text: string; stop?: string }[] }) {
   );
 }
 
-/** The guarda-freio says what's coming, the first time each kind of step appears. */
 /** One plain line saying what this kind of step asks, the first time it comes up. */
 export function StepIntro({ text }: { text: string }) {
   return <Text style={{ fontFamily: fonts.sansMedium, fontSize: 15, lineHeight: 21, color: colors.inkSoft }}>{text}</Text>;
