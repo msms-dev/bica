@@ -15,12 +15,14 @@ import { useStore } from '../../engine/store.tsx';
 import { streakDays, XP } from '../../engine/learner.ts';
 import { Button, Muted, Screen } from '../../components/ui.tsx';
 import { Guarda, GuardaSays, LessonGuarda } from '../../components/Guarda.tsx';
-import { Choice, PartTag, useFlagClip, PlayButtons, SentenceView, SpotPart, TileBuilder, WordCard, meaningOptions, quizzable } from '../../components/bica.tsx';
+import { Choice, StampLabel, PartTag, useFlagClip, PlayButtons, SentenceView, SpotPart, TileBuilder, WordCard, meaningOptions, quizzable } from '../../components/bica.tsx';
 import type { Concept, Part, Stop } from '../../course/types.ts';
 import { SayIt } from '../../components/SayIt.tsx';
 import { PACK_NAMES, packSwaps } from '../../course/packs.ts';
 import { colors, fonts, partColor, radius } from '../../theme/tokens.ts';
 import Svg, { Path } from 'react-native-svg';
+import { PunchHoles, Stamp, type Hole } from '../../components/journey.tsx';
+import { placeOfUnit } from '../../course/places.ts';
 
 type Step =
   | { kind: 'concept' }
@@ -120,12 +122,16 @@ export default function StopScreen() {
   }, [stop.id]);
 
   const chip = (k: Step['kind']) => (k === 'idea' ? 'concept' : k);
-  const kinds = [...new Set(steps.map((s) => chip(s.kind)))].filter((k) => k !== 'done');
   const sameKind = steps.map((s, n) => ({ s, n })).filter(({ s }) => chip(s.kind) === chip(step.kind));
   const kindPos = sameKind.findIndex(({ n }) => n === i) + 1;
   const firstOfKind = kindPos === 1 && step.kind !== 'idea';
   const intro = introFor(stop, step.kind, sameKind.length);
-  const progress = i / (steps.length - 1);
+  const place = placeOfUnit(stop.unit);
+  // One punch hole per step: punched once passed (red if that answer was wrong), yellow for where you are.
+  const holes: Hole[] = steps
+    .slice(0, -1)
+    .map((_, n) => (n < i ? (given[n] === false ? 'wrong' : 'done') : n === i ? 'now' : 'todo'));
+  const holeSize = holes.length > 16 ? 9 : holes.length > 12 ? 12 : 16;
   const stopIndex = ALL_STOPS.findIndex((s) => s.id === stop.id);
   const following = ALL_STOPS[stopIndex + 1];
   const pool = Object.keys(wordById);
@@ -134,6 +140,7 @@ export default function StopScreen() {
     [anchor, ...(stop.concept?.spot ?? []), ...stop.swaps].map((x) => (typeof x === 'string' ? sentenceById[x] : x)).find((x) => x.tokens.some((t) => t.w === wordId)) ?? anchor;
 
   return (
+    <StampLabel.Provider value={`${place.name} ${stop.id}`}>
     <Screen
       footer={
         (!QUESTION_KINDS.includes(step.kind) || reviewing) && step.kind !== 'done' ? (
@@ -145,32 +152,23 @@ export default function StopScreen() {
       }
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Close lesson" onPress={() => router.back()} style={{ width: 44, height: 44, justifyContent: 'center' }}>
-          <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={colors.muted} strokeWidth={2} strokeLinecap="round">
+        <Pressable accessibilityRole="button" accessibilityLabel="Close lesson" onPress={() => router.back()} style={{ width: 36, height: 44, justifyContent: 'center' }}>
+          <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={colors.muted} strokeWidth={2.5} strokeLinecap="round">
             <Path d="M6 6l12 12M18 6 6 18" />
           </Svg>
         </Pressable>
-        <View style={{ flex: 1, height: 10, borderRadius: 5, backgroundColor: colors.surfaceInset, overflow: 'hidden' }}>
-          <View style={{ width: `${progress * 100}%`, height: 10, borderRadius: 5, backgroundColor: colors.tram }} />
-        </View>
-        {step.kind !== 'done' ? <LessonGuarda /> : null}
+        {step.kind !== 'done' ? (
+          <>
+            <PunchHoles holes={holes} size={holeSize} style={{ flex: 1 }} />
+            <LessonGuarda size={40} />
+          </>
+        ) : (
+          <View style={{ flex: 1 }} />
+        )}
       </View>
       {step.kind !== 'done' ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-          {kinds.map((k) => {
-            const on = k === chip(step.kind);
-            return (
-              <View key={k} style={{ borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: on ? colors.accent : 'transparent', borderWidth: 1, borderColor: on ? colors.accent : colors.border }}>
-                <Text style={{ fontFamily: fonts.sansSemi, fontSize: 12, color: on ? colors.onAccent : colors.muted }}>{STEP_NAMES[k]}</Text>
-              </View>
-            );
-          })}
-        </View>
-      ) : null}
-
-      {step.kind !== 'done' && chip(step.kind) !== 'concept' && sameKind.length > 1 ? (
-        <Text style={{ fontFamily: fonts.sansMedium, fontSize: 13, color: colors.muted }}>
-          {STEP_NAMES[chip(step.kind)]} {kindPos} of {sameKind.length}
+        <Text accessibilityLabel={`${STEP_NAMES[chip(step.kind)]}${sameKind.length > 1 ? `, ${kindPos} of ${sameKind.length}` : ''}`} style={{ fontFamily: fonts.cond, fontSize: 15, color: colors.muted }}>
+          {place.name}, stop {stop.id}
         </Text>
       ) : null}
       {firstOfKind && intro ? <StepIntro text={intro} /> : null}
@@ -206,10 +204,8 @@ export default function StopScreen() {
       {step.kind === 'sentence' ? (
         <>
           <View style={{ gap: 4 }}>
-            <Text style={{ fontFamily: fonts.sansSemi, fontSize: 12, letterSpacing: 0.6, color: colors.accent }}>
-              STOP {stop.id} · {stop.title.toUpperCase()}
-            </Text>
-            <Text style={{ fontFamily: fonts.serif, fontSize: 24, color: colors.ink }}>
+            <Text style={{ fontFamily: fonts.bold, fontSize: 17, color: colors.accent }}>{stop.title}</Text>
+            <Text style={{ fontFamily: fonts.bold, fontSize: 26, color: colors.ink }}>
               {stop.lines
                 ? stop.lines[0].speaker
                   ? 'The conversation'
@@ -280,7 +276,7 @@ export default function StopScreen() {
       {!reviewing && step.kind === 'conj' ? (
         <Choice
           key={`conj${i}`}
-          sub={`Verb forms · ${TENSES.find((t) => t.id === step.q.tense)!.name.toLowerCase()} · ${wordById[step.q.verbId].en}`}
+          sub={`Verb forms, ${TENSES.find((t) => t.id === step.q.tense)!.name.toLowerCase()}: ${wordById[step.q.verbId].en}`}
           prompt=""
           header={<ConjPrompt q={step.q} />}
           options={step.q.options}
@@ -293,7 +289,7 @@ export default function StopScreen() {
       {!reviewing && step.kind === 'lock' ? (
         <Choice
           key={step.wordId}
-          sub="Lock it in · what does this mean?"
+          sub="What does this mean?"
           prompt={wordById[step.wordId].pt}
           speakText={wordById[step.wordId].pt}
           options={meaningOptions(step.wordId, pool)}
@@ -305,17 +301,18 @@ export default function StopScreen() {
       {step.kind === 'done' ? (
         <View style={{ alignItems: 'center', gap: 14, paddingTop: 20 }}>
           <Guarda size={130} mood="cheer" />
-          <Text style={{ fontFamily: fonts.serif, fontSize: 32, color: colors.accent }}>Muito bem!</Text>
-          <Muted>Stop {stop.id} reached · {stop.title}</Muted>
+          <Text style={{ fontFamily: fonts.bold, fontSize: 32, color: colors.accent }}>Muito bem!</Text>
+          <Text style={{ fontFamily: fonts.sansSemi, fontSize: 16, color: colors.inkSoft, textAlign: 'center' }}>{stop.title}</Text>
+          <Stamp sub={`${place.name} ${stop.id}`} tilt={-5} />
           <View style={{ flexDirection: 'row', gap: 10, alignSelf: 'stretch' }}>
             <Stat label="XP" value={`+${XP.stop}`} color={colors.tramDark} />
             <Stat label="Right" value={score.total ? `${score.right}/${score.total}` : '–'} color={colors.good} />
             <Stat label="Streak" value={`${streakDays(state, now)} day${streakDays(state, now) === 1 ? '' : 's'}`} color={colors.warn} />
           </View>
-          <View style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 14, alignSelf: 'stretch', gap: 4 }}>
+          <View style={{ backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.border, borderRadius: radius.lg, padding: 14, alignSelf: 'stretch', gap: 4 }}>
             <Muted>Added to your Gym</Muted>
-            <Text style={{ fontFamily: fonts.serif, fontSize: 17, color: colors.ink }}>
-              {wordsOfStop(stop).filter(quizzable).map((w) => wordById[w].pt).join(' · ')}
+            <Text style={{ fontFamily: fonts.bold, fontSize: 17, color: colors.ink }}>
+              {wordsOfStop(stop).filter(quizzable).map((w) => wordById[w].pt).join(', ')}
             </Text>
           </View>
           <View style={{ flexDirection: 'row', gap: 10, alignSelf: 'stretch' }}>
@@ -327,6 +324,7 @@ export default function StopScreen() {
         </View>
       ) : null}
     </Screen>
+    </StampLabel.Provider>
   );
 }
 
@@ -393,7 +391,7 @@ function FormsTable({ verbId, tense }: { verbId: string; tense: Tense }) {
   return (
     <View style={{ ...card, gap: 4 }}>
       <Text style={{ fontFamily: fonts.serif, fontSize: 24, color: colors.ink }}>
-        {v.infinitive} <Text style={{ fontFamily: fonts.sans, fontSize: 14, color: colors.muted }}>· {wordById[verbId].en} · {t.name.toLowerCase()}</Text>
+        {v.infinitive} <Text style={{ fontFamily: fonts.sans, fontSize: 14, color: colors.muted }}>  {wordById[verbId].en}, {t.name.toLowerCase()}</Text>
       </Text>
       {v.irregular ? <Text style={{ fontFamily: fonts.sansSemi, fontSize: 12, color: colors.bad }}>Irregular: learn these by heart</Text> : null}
       {v.forms[tense].map((f, p) =>
@@ -506,10 +504,10 @@ function ConceptCard({ stopId, concept, pages }: { stopId: string; concept: Conc
   return (
     <>
       <View style={{ gap: 4 }}>
-        <Text style={{ fontFamily: fonts.sansSemi, fontSize: 12, letterSpacing: 0.6, color: colors.accent }}>
-          STOP {stopId} · BUILDING BLOCK{pages > 1 ? ` · IDEA 1 OF ${pages}` : ''}
+        <Text style={{ fontFamily: fonts.bold, fontSize: 17, color: colors.accent }}>
+          Building block{pages > 1 ? `, idea 1 of ${pages}` : ''}
         </Text>
-        <Text style={{ fontFamily: fonts.serif, fontSize: 26, color: colors.ink }}>{concept.question}</Text>
+        <Text style={{ fontFamily: fonts.bold, fontSize: 28, lineHeight: 34, color: colors.ink }}>{concept.question}</Text>
       </View>
       <GuardaSays size={64}>
         <Text style={{ fontFamily: fonts.sans, fontSize: 14, lineHeight: 20, color: colors.ink }}>
@@ -561,7 +559,7 @@ function Conversation({ lines }: { lines: { speaker: string; sentence: string }[
         return (
           <View key={n} style={{ gap: 6, paddingVertical: 6, borderTopWidth: n ? 1 : 0, borderTopColor: colors.surfaceInset, alignItems: right ? 'flex-end' : 'flex-start' }}>
             {l.speaker ? (
-              <Text style={{ fontFamily: fonts.sansSemi, fontSize: 11, letterSpacing: 0.6, color: right ? colors.warn : colors.accent }}>{l.speaker.toUpperCase()}</Text>
+              <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: right ? colors.warn : colors.accent }}>{l.speaker}</Text>
             ) : null}
             <SentenceView sentence={s} gloss={false} size={18} />
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'stretch', justifyContent: 'space-between' }}>
@@ -578,15 +576,16 @@ function Conversation({ lines }: { lines: { speaker: string; sentence: string }[
 function Swaps({ ids, themed = [], theme }: { ids: string[]; themed?: string[]; theme?: string }) {
   return (
     <View style={card}>
-      <Muted>Swap it in · tap to hear</Muted>
+      <Text style={{ fontFamily: fonts.bold, fontSize: 16, color: colors.ink }}>Swap a word in</Text>
+      <Muted>Tap to hear each one.</Muted>
       {ids.map((sid) => {
         const s = sentenceById[sid];
         const isThemed = themed.includes(sid) && theme && theme in PACK_NAMES;
         return (
           <View key={sid} style={{ gap: 6, paddingVertical: 6, borderTopWidth: 1, borderTopColor: colors.surfaceInset }}>
             {isThemed ? (
-              <Text style={{ fontFamily: fonts.sansSemi, fontSize: 11, letterSpacing: 0.6, color: colors.good }}>
-                {PACK_NAMES[theme as keyof typeof PACK_NAMES].toUpperCase()} WORDS
+              <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: colors.good }}>
+                {PACK_NAMES[theme as keyof typeof PACK_NAMES]} words
               </Text>
             ) : null}
             <SentenceView sentence={s} gloss={false} size={17} />
@@ -603,11 +602,11 @@ function Swaps({ ids, themed = [], theme }: { ids: string[]; themed?: string[]; 
 
 function Stat({ label, value, color }: { label: string; value: string; color: string }) {
   return (
-    <View style={{ flex: 1, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 12, alignItems: 'center', gap: 2 }}>
+    <View style={{ flex: 1, backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.border, borderRadius: radius.lg, padding: 12, alignItems: 'center', gap: 2 }}>
+      <Text style={{ fontFamily: fonts.condBold, fontSize: 22, color }}>{value}</Text>
       <Muted>{label}</Muted>
-      <Text style={{ fontFamily: fonts.sansSemi, fontSize: 18, color }}>{value}</Text>
     </View>
   );
 }
 
-const card = { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: 16, gap: 12 } as const;
+const card = { backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.border, borderRadius: radius.lg, padding: 16, gap: 12 } as const;

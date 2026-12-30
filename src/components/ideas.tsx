@@ -11,7 +11,6 @@ import { colors, fonts, partColor, radius } from '../theme/tokens.ts';
 import { Muted } from './ui.tsx';
 import { Choice, noFullStop, PlayButtons, useFlagClip } from './bica.tsx';
 import { FormText, ENDING, IRREG } from './verbs.tsx';
-import { GuardaSays } from './Guarda.tsx';
 import { SpeakerIcon } from './icons.tsx';
 
 /**
@@ -539,10 +538,12 @@ export function IdeaPageView({ stopId, page, n, of }: { stopId: string; page: Id
   return (
     <>
       <View style={{ gap: 4 }}>
-        <Text style={{ fontFamily: fonts.sansSemi, fontSize: 12, letterSpacing: 0.6, color: colors.accent }}>
-          STOP {stopId} · IDEA {n} OF {of}
-        </Text>
-        <Text style={{ fontFamily: fonts.serif, fontSize: 26, color: colors.ink }}>{page.title}</Text>
+        {of > 1 ? (
+          <Text accessibilityLabel={`Stop ${stopId}, idea ${n} of ${of}`} style={{ fontFamily: fonts.bold, fontSize: 17, color: colors.accent }}>
+            Idea {n} of {of}
+          </Text>
+        ) : null}
+        <Text style={{ fontFamily: fonts.bold, fontSize: 28, lineHeight: 34, color: colors.ink }}>{page.title}</Text>
       </View>
       {page.text.map((t, k) => (
         <Text key={k} style={{ fontFamily: fonts.sans, fontSize: 17, lineHeight: 25, color: colors.ink }}>
@@ -595,8 +596,8 @@ export function FamilyQuiz({ verbId, onDone }: { verbId: string; onDone: (ok: bo
 /** Notes for things a stop shows before they are taught. */
 export function Peeks({ peeks }: { peeks: { text: string; stop?: string }[] }) {
   return (
-    <View style={{ backgroundColor: colors.tramTint, borderRadius: radius.md, padding: 14, gap: 8, borderWidth: 1, borderColor: colors.tram }}>
-      <Text style={{ fontFamily: fonts.sansSemi, fontSize: 11, letterSpacing: 0.6, color: colors.tramInk }}>SNEAK PEEK</Text>
+    <View style={{ backgroundColor: colors.tramTint, borderRadius: radius.lg, padding: 14, gap: 8 }}>
+      <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.tramInk }}>Sneak peek</Text>
       {peeks.map((p, k) => (
         <Text key={k} style={{ fontFamily: fonts.sans, fontSize: 15, lineHeight: 21, color: colors.ink }}>
           {p.text}
@@ -608,15 +609,12 @@ export function Peeks({ peeks }: { peeks: { text: string; stop?: string }[] }) {
 }
 
 /** The guarda-freio says what's coming, the first time each kind of step appears. */
+/** One plain line saying what this kind of step asks, the first time it comes up. */
 export function StepIntro({ text }: { text: string }) {
-  return (
-    <GuardaSays size={52}>
-      <Text style={{ fontFamily: fonts.sans, fontSize: 14, lineHeight: 20, color: colors.ink }}>{text}</Text>
-    </GuardaSays>
-  );
+  return <Text style={{ fontFamily: fonts.sansMedium, fontSize: 15, lineHeight: 21, color: colors.inkSoft }}>{text}</Text>;
 }
 
-const box = { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: 12, gap: 6 } as const;
+const box = { backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.border, borderRadius: radius.lg, padding: 12, gap: 6 } as const;
 
 /** The clips an Idea page's example can play, so they can be fetched ahead. */
 export function visualClips(visual?: Visual): string[] {

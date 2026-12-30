@@ -1,5 +1,5 @@
 // Bica's learning components: coloured sentences, word cards, audio buttons, tile building and quick questions.
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Animated, Easing, Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { GuardaSays } from './Guarda.tsx';
 import { useRouter } from 'expo-router';
@@ -16,8 +16,34 @@ import { tokenOffsets } from '../course/offsets.ts';
 import { colors, fonts, partColor, radius } from '../theme/tokens.ts';
 import { SpeakerIcon } from './icons.tsx';
 import { Button, Muted } from './ui.tsx';
+import { Stamp } from './journey.tsx';
 
 const partOf = (wordId: string): Part => wordById[wordId]?.part ?? 'little';
+
+/** What a right answer's Validado stamp says, e.g. "Porto 9.3". The lesson screen sets it. */
+export const StampLabel = createContext<string | undefined>(undefined);
+
+/**
+ * The panel after an answer: green with the Validado stamp when it's right, red "Not quite" when it isn't,
+ * then Continue.
+ */
+export function Verdict({ ok, children, onContinue, title }: { ok: boolean; children?: React.ReactNode; onContinue: () => void; title?: string }) {
+  const stamp = useContext(StampLabel);
+  return (
+    <View style={{ backgroundColor: ok ? colors.goodTint : colors.badTint, borderRadius: radius.lg, padding: 16, gap: 12, marginHorizontal: -4 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View style={{ flex: 1, gap: 4 }}>
+          <Text accessibilityLiveRegion="polite" style={{ fontFamily: fonts.bold, fontSize: 22, color: ok ? colors.goodInk : colors.badInk }}>
+            {title ?? (ok ? 'Muito bem!' : 'Not quite')}
+          </Text>
+          {children}
+        </View>
+        {ok ? <Stamp sub={stamp} tilt={-8} /> : null}
+      </View>
+      <Button kind={ok ? 'good' : 'bad'} label={ok ? 'Continue' : 'Got it'} onPress={onContinue} />
+    </View>
+  );
+}
 
 /** The Portuguese of a sentence written out from its tokens (with hyphens), without punctuation. */
 export const tokensOf = (s: Sentence) => s.tokens.map((t) => tokenText(t));
@@ -305,8 +331,8 @@ export function TileBuilder({
     <View style={{ gap: 14 }}>
       {mode === 'english' ? (
         <View style={{ gap: 4 }}>
-          <Muted>Build in Portuguese</Muted>
-          <Text style={{ fontFamily: fonts.sansSemi, fontSize: 22, color: colors.ink }}>{sentence.en}</Text>
+          <Text style={{ fontFamily: fonts.sansSemi, fontSize: 14, color: colors.muted }}>Build it in Portuguese</Text>
+          <Text style={{ fontFamily: fonts.bold, fontSize: 22, color: colors.ink }}>{sentence.en}</Text>
         </View>
       ) : (
         <View style={{ gap: 8 }}>
@@ -314,10 +340,10 @@ export function TileBuilder({
           <PlayButtons text={sentence.pt} clipId={sentence.id} />
         </View>
       )}
-      <View style={{ minHeight: 56, borderBottomWidth: 2, borderBottomColor: colors.border, flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingBottom: 8 }}>
+      <View style={{ minHeight: 56, borderTopWidth: 2, borderBottomWidth: 2, borderStyle: 'dashed', borderColor: colors.borderStrong, flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 10 }}>
         {picked.map((k, n) => (
-          <Pressable key={n} onPress={() => checked === null && setPicked(picked.filter((_, m) => m !== n))} style={tileStyle(false)}>
-            <Text style={tileText}>{tiles[k].text}</Text>
+          <Pressable key={n} onPress={() => checked === null && setPicked(picked.filter((_, m) => m !== n))} style={tileStyle(false, partOf(sentence.tokens[tiles[k].i].w))}>
+            <Text style={[tileText, { color: partColor[partOf(sentence.tokens[tiles[k].i].w)].ink }]}>{tiles[k].text}</Text>
           </Pressable>
         ))}
         {/* The sentence's own ending (? ! .) sits fixed at the end, so a question looks like one. */}
@@ -340,9 +366,9 @@ export function TileBuilder({
               }}
               accessibilityRole="button"
               accessibilityLabel={used ? `${t.text}, used` : t.text}
-              style={tileStyle(used)}
+              style={tileStyle(used, partOf(sentence.tokens[t.i].w))}
             >
-              <Text style={[tileText, used && { color: colors.surfaceInset }]}>{t.text}</Text>
+              <Text style={[tileText, { color: used ? colors.surfaceInset : partColor[partOf(sentence.tokens[t.i].w)].ink }]}>{t.text}</Text>
             </Pressable>
           );
         })}
@@ -350,31 +376,28 @@ export function TileBuilder({
       {checked === null ? (
         <Button label="Check" disabled={picked.length !== tiles.length} onPress={check} />
       ) : (
-        <View style={{ gap: 10 }}>
-          <View style={{ backgroundColor: checked ? colors.goodTint : colors.badTint, borderRadius: radius.md, padding: 14, gap: 4 }}>
-            <Text style={{ fontFamily: fonts.sansSemi, fontSize: 16, color: checked ? colors.good : colors.bad }}>
-              {checked ? 'Muito bem!' : 'Not quite.'}
-            </Text>
-            <Text style={{ fontFamily: fonts.serif, fontSize: 18, color: colors.ink }}>{noFullStop(sentence.pt)}</Text>
-            <Muted>{sentence.en}</Muted>
-          </View>
-          <Button label="Continue" onPress={() => onDone(checked)} />
-        </View>
+        <Verdict ok={checked} onContinue={() => onDone(checked)}>
+          <Text style={{ fontFamily: fonts.bold, fontSize: 18, color: colors.ink }}>{noFullStop(sentence.pt)}</Text>
+          <Text style={{ fontFamily: fonts.sans, fontSize: 14, color: checked ? colors.goodInk : colors.badInk }}>{sentence.en}</Text>
+        </Verdict>
       )}
     </View>
   );
 }
 
-const tileStyle = (used: boolean): ViewStyle => ({
-  backgroundColor: used ? colors.surfaceInset : colors.surface,
-  borderWidth: 1,
-  borderColor: used ? colors.surfaceInset : colors.border,
-  borderBottomWidth: used ? 1 : 4,
-  borderRadius: 10,
+/** Tiles keep their word's colour, so building a sentence shows its structure. */
+const tileStyle = (used: boolean, part: Part): ViewStyle => ({
+  backgroundColor: used ? colors.surfaceInset : partColor[part].fill,
+  borderWidth: 0,
+  borderColor: used ? colors.surfaceInset : partColor[part].bar + '66',
+  borderBottomWidth: used ? 0 : 4,
+  borderRadius: 12,
   paddingHorizontal: 14,
   paddingVertical: 8,
+  minHeight: 46,
+  justifyContent: 'center',
 });
-const tileText = { fontFamily: fonts.serif, fontSize: 19, color: colors.ink } as const;
+const tileText = { fontFamily: fonts.bold, fontSize: 19, color: colors.ink } as const;
 
 /** A multiple-choice question. Calls onDone once an option is picked and Continue is pressed. */
 export function Choice({
@@ -403,10 +426,10 @@ export function Choice({
   const shown = [...new Set(options)];
   return (
     <View style={{ gap: 12 }}>
-      {sub ? <Muted>{sub}</Muted> : null}
+      {sub ? <Text style={{ fontFamily: fonts.sansSemi, fontSize: 14, color: colors.muted }}>{sub}</Text> : null}
       {header ?? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Text style={{ fontFamily: fonts.serif, fontSize: 30, color: colors.ink, flexShrink: 1 }}>{prompt}</Text>
+          <Text style={{ fontFamily: fonts.bold, fontSize: 30, color: colors.ink, flexShrink: 1 }}>{prompt}</Text>
           {speakText ? <SpeakButton text={speakText} /> : null}
         </View>
       )}
@@ -415,6 +438,7 @@ export function Choice({
         const isChosen = o === chosen;
         const bg = chosen === null ? colors.surface : isAnswer ? colors.goodTint : isChosen ? colors.badTint : colors.surface;
         const border = chosen === null ? colors.border : isAnswer ? colors.good : isChosen ? colors.bad : colors.border;
+        const ink = chosen === null ? colors.ink : isAnswer ? colors.goodInk : isChosen ? colors.badInk : colors.muted;
         return (
           <Pressable
             key={o}
@@ -424,14 +448,32 @@ export function Choice({
               answerFeedback(o === answer);
             }}
             accessibilityRole="button"
-            style={{ minHeight: 52, borderRadius: radius.md, borderWidth: 1.5, borderColor: border, backgroundColor: bg, paddingHorizontal: 16, justifyContent: 'center' }}
+            style={({ pressed }) => ({
+              minHeight: 56,
+              borderRadius: radius.lg,
+              borderWidth: 2,
+              borderBottomWidth: pressed ? 2 : 5,
+              marginTop: pressed ? 3 : 0,
+              borderColor: border,
+              backgroundColor: bg,
+              paddingHorizontal: 16,
+              justifyContent: 'center',
+            })}
           >
-            <Text style={{ fontFamily: fonts.sansMedium, fontSize: 16, color: colors.ink }}>{o}</Text>
+            <Text style={{ fontFamily: fonts.bold, fontSize: 17, color: ink }}>{o}</Text>
           </Pressable>
         );
       })}
       {chosen !== null && reveal ? reveal : null}
-      {chosen !== null ? <Button label="Continue" onPress={() => onDone(chosen === answer)} /> : null}
+      {chosen !== null ? (
+        <Verdict ok={chosen === answer} onContinue={() => onDone(chosen === answer)}>
+          {chosen !== answer ? (
+            <Text style={{ fontFamily: fonts.sans, fontSize: 15, lineHeight: 21, color: colors.badInk }}>
+              The answer is <Text style={{ fontFamily: fonts.bold }}>{answer}</Text>.
+            </Text>
+          ) : null}
+        </Verdict>
+      ) : null}
     </View>
   );
 }
@@ -478,11 +520,10 @@ export function SpotPart({ sentence, part, onDone }: { sentence: Sentence; part:
   const word = (i: number) => sentence.pt.slice(spans[i].start, spans[i].end);
   return (
     <View style={{ gap: 14 }}>
-      <Muted>Spot it</Muted>
-      <Text style={{ fontFamily: fonts.serif, fontSize: 24, color: colors.ink }}>
+      <Text style={{ fontFamily: fonts.bold, fontSize: 24, color: colors.ink }}>
         Tap {targets.length > 1 ? 'a' : 'the'} {label}
       </Text>
-      <View style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: 16, gap: 12 }}>
+      <View style={{ backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.border, borderRadius: radius.lg, padding: 16, gap: 12 }}>
         {picked === null ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {sentence.tokens.map((t, i) => (
@@ -518,18 +559,14 @@ export function SpotPart({ sentence, part, onDone }: { sentence: Sentence; part:
         <PlayButtons text={sentence.pt} clipId={sentence.id} compact />
       </View>
       {picked !== null ? (
-        <View style={{ backgroundColor: right ? colors.goodTint : colors.badTint, borderRadius: radius.md, padding: 14, gap: 4 }}>
-          <Text style={{ fontFamily: fonts.sansSemi, fontSize: 16, color: right ? colors.good : colors.bad }}>
-            {right ? 'Yes!' : 'Not quite.'}
-          </Text>
-          <Text style={{ fontFamily: fonts.sans, fontSize: 15, lineHeight: 21, color: colors.ink }}>
+        <Verdict ok={right} onContinue={() => onDone(right)}>
+          <Text style={{ fontFamily: fonts.sans, fontSize: 15, lineHeight: 21, color: right ? colors.goodInk : colors.badInk }}>
             {right
               ? `${word(picked)} is a ${label}.`
               : `${word(picked)} is a ${partColor[partOf(sentence.tokens[picked].w)].label}. The ${label} here: ${targets.map(word).join(', ')}.`}
           </Text>
-        </View>
+        </Verdict>
       ) : null}
-      {picked !== null ? <Button label="Continue" onPress={() => onDone(right)} /> : null}
     </View>
   );
 }
