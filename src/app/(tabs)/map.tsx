@@ -1,112 +1,202 @@
-// Map: the whole journey on one screen. Every line, grouped by section, with progress dots.
+// Map: the journey around Portugal. A small map of the country, then every place on the tram line.
+// The place you're in is open with its units; tap any other place to open it, and a unit to see its stops.
+import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ALL_STOPS, SECTIONS, UNITS } from '../../course/index.ts';
+import { ALL_STOPS, type UnitEntry } from '../../course/index.ts';
+import { PLACES, placeOfUnit, unitsOfPlace, type Place, type PlaceId } from '../../course/places.ts';
 import { useStore } from '../../engine/store.tsx';
-import { nextStop } from '../../engine/learner.ts';
-import { Bar, Muted, Screen } from '../../components/ui.tsx';
-import { colors, fonts, partColor, radius } from '../../theme/tokens.ts';
-import type { Part } from '../../course/types.ts';
+import { nextStop, type LearnerState } from '../../engine/learner.ts';
+import { Screen } from '../../components/ui.tsx';
+import { PlaceIcon, PortugalMap, PunchHole, Stamp, type Hole } from '../../components/journey.tsx';
+import { colors, fonts, radius } from '../../theme/tokens.ts';
 
-const sectionColor: Record<string, string> = {
-  Foundations: colors.accent,
-  'Building sentences': colors.warn,
-  'Moving in time': colors.good,
-  Fluency: '#6B4E9B',
-};
+const unitDone = (state: LearnerState, u: UnitEntry) => u.stops.length > 0 && u.stops.every((s) => state.stops[s.id]);
+const placeDone = (state: LearnerState, p: Place) => unitsOfPlace(p).every((u) => unitDone(state, u));
 
-/** The part of speech a unit mostly adds, for its stripe. */
-function mainPart(stops: { adds: string }[]): Part | null {
-  const counts: Record<string, number> = {};
-  for (const s of stops) if (s.adds in partColor) counts[s.adds] = (counts[s.adds] ?? 0) + 1;
-  const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
-  return (top?.[0] as Part) ?? null;
+/** Which place you're in: where your next stop is, or the last place once everything is done. */
+export function currentPlaceIndex(state: LearnerState): number {
+  const next = nextStop(state, ALL_STOPS);
+  if (!next) return PLACES.length - 1;
+  return PLACES.indexOf(placeOfUnit(next.unit));
 }
 
 export default function MapScreen() {
   const router = useRouter();
   const { state } = useStore();
   const next = nextStop(state, ALL_STOPS);
-  const done = ALL_STOPS.filter((s) => state.stops[s.id]).length;
+  const here = currentPlaceIndex(state);
+  const [open, setOpen] = useState<PlaceId | 'none' | null>(null);
+  const [showEarlier, setShowEarlier] = useState(false);
+  const openId = open ?? PLACES[here].id;
+  const placesDone = PLACES.filter((p) => placeDone(state, p)).length;
+  const last = PLACES[PLACES.length - 1];
+  const after = PLACES[here + 1];
+
+  // Older finished places fold into one line, so the place you're in stays near the top.
+  const folded = showEarlier ? 0 : Math.max(0, here - 2);
+  const foldedNames = PLACES.slice(0, folded).map((p) => p.name);
+
+  const headline =
+    here === PLACES.length - 1
+      ? `You're in ${last.called}, the end of the line.`
+      : `You're in ${PLACES[here].name}. ${after ? `${after.name} is next. ` : ''}The line ends in ${last.called}.`;
 
   return (
     <Screen grid>
-      <View>
-        <Text style={{ fontFamily: fonts.serif, fontSize: 26, color: colors.accent }}>A viagem</Text>
-        <Muted>The whole journey · tap a line to open it</Muted>
-      </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <Bar value={ALL_STOPS.length ? done / ALL_STOPS.length : 0} height={8} />
-        <Text style={{ fontFamily: fonts.sansSemi, fontSize: 12, color: colors.ink }}>
-          {done} / {ALL_STOPS.length} stops
-        </Text>
-      </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        {(Object.keys(partColor) as Part[]).map((p) => (
-          <Text key={p} style={{ fontFamily: fonts.sansSemi, fontSize: 11, color: partColor[p].ink }}>
-            ■ {partColor[p].label}
-          </Text>
-        ))}
+      <View style={{ flexDirection: 'row', gap: 14 }}>
+        <View style={{ padding: 8, backgroundColor: colors.surface, borderRadius: radius.lg, borderBottomWidth: 4, borderColor: colors.ledge }}>
+          <PortugalMap current={here} width={116} />
+        </View>
+        <View style={{ flex: 1, justifyContent: 'space-between', paddingVertical: 4 }}>
+          <View style={{ gap: 6 }}>
+            <Text accessibilityRole="header" style={{ fontFamily: fonts.bold, fontSize: 26, lineHeight: 30, color: colors.accent }}>
+              A viagem
+            </Text>
+            <Text style={{ fontFamily: fonts.sansSemi, fontSize: 16, lineHeight: 21, color: colors.ink }}>{headline}</Text>
+          </View>
+          <View style={{ gap: 6, paddingTop: 10 }}>
+            <Text style={{ fontFamily: fonts.sansSemi, fontSize: 14, color: colors.inkSoft }}>
+              {placesDone} of {PLACES.length} places
+            </Text>
+            <View style={{ flexDirection: 'row', gap: 3 }}>
+              {PLACES.map((p, i) => (
+                <View
+                  key={p.id}
+                  style={{ flex: 1, height: 10, borderRadius: 5, backgroundColor: placeDone(state, p) ? colors.accent : i === here ? colors.tram : colors.surface }}
+                />
+              ))}
+            </View>
+          </View>
+        </View>
       </View>
 
-      <View style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: 12, paddingBottom: 8 }}>
-        {SECTIONS.map((section) => (
-          <View key={section}>
-            <Text style={{ fontFamily: fonts.sansSemi, fontSize: 11, letterSpacing: 0.8, color: sectionColor[section], paddingTop: 12, paddingBottom: 4 }}>
-              {section.toUpperCase()}
-            </Text>
-            {UNITS.filter((u) => u.section === section).map((u) => {
-              const here = next?.unit === u.id;
-              const part = mainPart(u.stops);
-              return (
-                <Pressable
-                  key={u.id}
-                  onPress={() => router.push({ pathname: '/unit/[id]', params: { id: String(u.id) } })}
-                  accessibilityRole="button"
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 8,
-                    minHeight: 44,
-                    marginHorizontal: -8,
-                    paddingHorizontal: 8,
-                    borderRadius: 8,
-                    backgroundColor: here ? colors.tramTint : 'transparent',
-                  }}
-                >
-                  <View style={{ width: 4, height: 22, borderRadius: 2, backgroundColor: part ? partColor[part].bar : colors.ink }} />
-                  <Text numberOfLines={1} style={{ flex: 1, fontFamily: here ? fonts.sansSemi : fonts.sans, fontSize: 14, color: u.stops.length ? colors.ink : colors.muted }}>
-                    {u.id} · {u.title}
-                    {here ? ' · you are here' : ''}
+      <View style={{ paddingLeft: 26, gap: 8 }}>
+        <View style={{ position: 'absolute', left: 7, top: 6, bottom: 20, width: 6, borderRadius: 3, backgroundColor: colors.borderStrong }} />
+
+        {folded > 0 ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${listNames(foldedNames)} done. Show them`}
+            onPress={() => setShowEarlier(true)}
+            style={{ minHeight: 32, justifyContent: 'center' }}
+          >
+            <Dot kind="done" />
+            <Text style={{ fontFamily: fonts.sansSemi, fontSize: 14, color: colors.inkSoft }}>{listNames(foldedNames)} done</Text>
+          </Pressable>
+        ) : null}
+
+        {PLACES.slice(folded).map((p, k) => {
+          const i = k + folded;
+          const done = placeDone(state, p);
+          const isHere = i === here;
+          const isOpen = openId === p.id;
+          const units = unitsOfPlace(p);
+          const range = units.length === 1 ? `Unit ${units[0].id}` : `Units ${units[0].id} to ${units[units.length - 1].id}`;
+          const future = !done && !isHere;
+          const end = i === PLACES.length - 1;
+          return (
+            <View
+              key={p.id}
+              style={{
+                backgroundColor: future ? colors.bg : colors.surface,
+                borderRadius: radius.md,
+                borderWidth: isHere ? 3 : future ? 2 : 0,
+                borderStyle: future && !end ? 'dashed' : 'solid',
+                borderColor: isHere ? colors.tram : end && future ? colors.borderStrong : colors.ledge,
+                borderBottomWidth: isHere ? 6 : future ? 2 : 3,
+                ...(isHere ? { borderBottomColor: colors.tramDark } : null),
+              }}
+            >
+              <Dot kind={done ? 'done' : isHere ? 'here' : end ? 'end' : 'todo'} top={isHere ? 24 : 18} />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ expanded: isOpen }}
+                accessibilityLabel={`${p.name}, ${range}${done ? ', done' : isHere ? ", you're here" : ''}`}
+                onPress={() => setOpen(isOpen ? 'none' : p.id)}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  minHeight: 52,
+                  paddingLeft: 6,
+                  backgroundColor: isHere ? colors.tramTint : 'transparent',
+                  borderTopLeftRadius: radius.md,
+                  borderTopRightRadius: radius.md,
+                  ...(isOpen ? null : { borderBottomLeftRadius: radius.md, borderBottomRightRadius: radius.md }),
+                }}
+              >
+                <PlaceIcon id={p.id} size={future ? 40 : 46} faded={future} />
+                <View style={{ flex: 1, paddingHorizontal: 8, paddingVertical: 6 }}>
+                  <Text style={{ fontFamily: fonts.bold, fontSize: isHere ? 18 : 16, color: end && future ? colors.accent : future ? colors.inkSoft : colors.ink }}>
+                    {end && future ? `${p.name}, the end of the line` : p.name}
                   </Text>
-                  {u.stops.length ? (
-                    <View style={{ flexDirection: 'row', gap: 4 }}>
-                      {u.stops.map((s) => {
-                        const isDone = !!state.stops[s.id];
-                        const isNext = next?.id === s.id;
-                        return (
-                          <View
-                            key={s.id}
-                            style={{
-                              width: 9,
-                              height: 9,
-                              borderRadius: 5,
-                              backgroundColor: isDone ? colors.accent : isNext ? colors.tram : '#E3DDD0',
-                            }}
-                          />
-                        );
-                      })}
-                    </View>
-                  ) : (
-                    <Muted>soon</Muted>
-                  )}
-                </Pressable>
-              );
-            })}
-          </View>
-        ))}
+                  <Text style={{ fontFamily: fonts.sansSemi, fontSize: 13, color: isHere ? '#6B4E00' : colors.muted }}>
+                    {range}
+                    {isHere ? ", you're here" : ''}
+                  </Text>
+                </View>
+                {done ? <Stamp size="sm" style={{ marginRight: 12 }} /> : null}
+              </Pressable>
+              {isOpen ? (
+                <View style={{ paddingHorizontal: 12, paddingTop: 4, paddingBottom: 6 }}>
+                  {units.map((u) => {
+                    const hole: Hole = unitDone(state, u) ? 'done' : next?.unit === u.id ? 'now' : 'todo';
+                    const doneStops = u.stops.filter((s) => state.stops[s.id]).length;
+                    return (
+                      <Pressable
+                        key={u.id}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Unit ${u.id}, ${u.title}, ${doneStops} of ${u.stops.length} stops done`}
+                        onPress={() => router.push({ pathname: '/unit/[id]', params: { id: String(u.id) } })}
+                        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', minHeight: 40, gap: 8, opacity: pressed ? 0.6 : 1 })}
+                      >
+                        <Text
+                          numberOfLines={1}
+                          style={{ flex: 1, fontFamily: hole === 'now' ? fonts.bold : fonts.sansSemi, fontSize: 15, color: hole === 'todo' ? colors.muted : colors.ink }}
+                        >
+                          {u.id} {u.title}
+                        </Text>
+                        <Text style={{ fontFamily: fonts.cond, fontSize: 13, color: colors.muted }}>
+                          {doneStops}/{u.stops.length}
+                        </Text>
+                        <PunchHole kind={hole} size={16} />
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ) : null}
+            </View>
+          );
+        })}
       </View>
-      <Muted>Nothing is locked. Jump into any line. Earlier lines help with later ones.</Muted>
+      <Text style={{ fontFamily: fonts.sans, fontSize: 14, lineHeight: 20, color: colors.inkSoft }}>
+        Nothing is locked. Open any place and jump into a unit. Earlier places help with later ones.
+      </Text>
     </Screen>
+  );
+}
+
+function listNames(names: string[]): string {
+  if (names.length <= 1) return names.join('');
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
+/** The stop dot on the tram line, beside each place. */
+function Dot({ kind, top = 8 }: { kind: 'done' | 'here' | 'todo' | 'end'; top?: number }) {
+  const size = kind === 'end' ? 20 : 16;
+  return (
+    <View
+      style={{
+        position: 'absolute',
+        left: kind === 'end' ? -27 : -25,
+        top: top - size / 2,
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: kind === 'done' ? colors.accent : kind === 'here' ? colors.tram : colors.surface,
+        borderWidth: kind === 'end' ? 5 : kind === 'todo' ? 3 : 0,
+        borderColor: kind === 'end' ? colors.accent : colors.borderStrong,
+      }}
+    />
   );
 }
