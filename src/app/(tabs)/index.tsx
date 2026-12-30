@@ -1,15 +1,15 @@
 // Route: the unit you're on, drawn as a tram track up a hillside in the place you're in. The
 // guarda-freio waits at your next stop, and its ticket sits at the bottom. Tap any stop for its ticket.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, Text, View, type ScrollViewInstance } from 'react-native';
-import { useRouter } from 'expo-router';
+import { Text, View, type ScrollViewInstance } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ALL_STOPS, UNITS, sentenceById, stopById, unitById } from '../../course/index.ts';
 import { placeOfUnit } from '../../course/places.ts';
 import { prefetch, stopClipIds } from '../../audio/cache.ts';
 import { useStore } from '../../engine/store.tsx';
-import { dueCount, nextStop, streakDays, xpToday } from '../../engine/learner.ts';
+import { nextStop, streakDays, xpToday } from '../../engine/learner.ts';
 import { Screen } from '../../components/ui.tsx';
-import { GymIcon } from '../../components/icons.tsx';
+import { RouteTop, type TopLook } from '../../components/RouteTop.tsx';
 import { RouteScene } from '../../components/RouteScene.tsx';
 import { StopSwiper } from '../../components/StopSwiper.tsx';
 import type { Mood } from '../../components/Guarda.tsx';
@@ -44,7 +44,6 @@ export default function RouteScreen() {
   const unit = unitById[unitId];
   const following = unitById[unitId + 1];
   const place = placeOfUnit(unit.id);
-  const due = dueCount(state, now);
   const today = xpToday(state, now);
   const streak = streakDays(state, now);
   const doneCount = ALL_STOPS.filter((s) => state.stops[s.id]).length;
@@ -91,38 +90,13 @@ export default function RouteScreen() {
     />
   ) : undefined;
 
-  const header = (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Unit ${unit.id}, ${place.name}: ${unit.title}. Open the Map`}
-          onPress={() => router.navigate('/map')}
-          style={{ flexShrink: 1, borderWidth: 2, borderColor: colors.accent, borderRadius: radius.md, padding: 3, backgroundColor: colors.surface }}
-        >
-          <View style={{ borderWidth: 1.5, borderColor: colors.accent, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 3, alignItems: 'center' }}>
-            <Text style={{ fontFamily: fonts.cond, fontSize: 13, color: colors.accent }}>
-              Unit {unit.id}, {place.name}
-            </Text>
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontFamily: fonts.bold, fontSize: unit.title.length > 16 ? 16 : 19, lineHeight: 22, color: colors.accent }}>{unit.title}</Text>
-          </View>
-        </Pressable>
-        <View style={{ flex: 1 }} />
-        {due > 0 ? (
-          <Pressable onPress={() => router.navigate('/gym')} accessibilityRole="button" accessibilityLabel={`Gym, ${due} ready`} style={pill}>
-            <GymIcon color={colors.warn} size={18} />
-            <Text style={[pillText, { color: colors.warn }]}>{due}</Text>
-          </Pressable>
-        ) : null}
-        <View style={pill} accessibilityLabel={`${streak} day streak`}>
-          <Text style={[pillText, { color: colors.tramInk }]}>
-            {streak} day{streak === 1 ? '' : 's'}
-          </Text>
-        </View>
-      </View>
-  );
+  // Comparing looks for the top: /?top=sky|glass|sign (sky by default).
+  const { top } = useLocalSearchParams<{ top?: string }>();
+  const look: TopLook = top === 'glass' || top === 'sign' ? top : 'sky';
+  const header = <RouteTop look={look} unitId={unit.id} place={place.name} title={unit.title} streak={streak} onOpenMap={() => router.navigate('/map')} />;
 
   return (
-    <Screen grid scrollRef={scroller} footer={footer} header={header}>
+    <Screen grid scrollRef={scroller} footer={footer} header={header} floatHeader={look === 'glass'}>
       {says ? (
         <View style={{ alignSelf: 'flex-start', maxWidth: '86%', backgroundColor: colors.surface, borderRadius: radius.lg, borderBottomWidth: 3, borderColor: colors.ledge, paddingHorizontal: 14, paddingVertical: 10 }}>
           <Text style={{ fontFamily: fonts.sansMedium, fontSize: 15, lineHeight: 21, color: colors.ink }}>{says}</Text>
@@ -143,15 +117,3 @@ export default function RouteScreen() {
   );
 }
 
-const pill = {
-  flexDirection: 'row' as const,
-  alignItems: 'center' as const,
-  gap: 4,
-  backgroundColor: colors.surface,
-  borderRadius: 999,
-  paddingHorizontal: 12,
-  minHeight: 36,
-  borderBottomWidth: 3,
-  borderColor: colors.ledge,
-};
-const pillText = { fontFamily: fonts.bold, fontSize: 14 };

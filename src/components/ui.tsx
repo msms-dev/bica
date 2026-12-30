@@ -78,8 +78,11 @@ export function Screen({
   pad = true,
   grid = false,
   scrollRef,
+  floatHeader = false,
 }: {
   children: React.ReactNode;
+  /** The header floats over the page, so the page shows through behind it as you scroll. */
+  floatHeader?: boolean;
   /** Lets a screen scroll itself, e.g. back up to the top. */
   scrollRef?: React.Ref<ScrollViewInstance>;
   footer?: React.ReactNode;
@@ -91,13 +94,14 @@ export function Screen({
   grid?: boolean;
 }) {
   const keyboardOpen = useKeyboardOpen();
+  const [headerH, setHeaderH] = useState(0);
   return (
     <SafeAreaView style={[s.screen, grid && { backgroundColor: colors.sky }]} edges={['top', 'left', 'right']}>
-      {header ? <View style={[s.screenPad, { paddingBottom: 8 }]}>{header}</View> : null}
+      {header && !floatHeader ? <View style={[s.screenPad, { paddingBottom: 8 }]}>{header}</View> : null}
       {scroll ? (
         <ScrollView
           ref={scrollRef}
-          contentContainerStyle={[pad && s.screenPad, { gap: space.md, paddingBottom: 32 }]}
+          contentContainerStyle={[pad && s.screenPad, { gap: space.md, paddingBottom: 32 }, floatHeader && { paddingTop: headerH }]}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
           automaticallyAdjustKeyboardInsets
@@ -109,6 +113,11 @@ export function Screen({
           {children}
         </Pressable>
       )}
+      {header && floatHeader ? (
+        <View onLayout={(e) => setHeaderH(e.nativeEvent.layout.height)} style={{ position: 'absolute', left: 0, right: 0, top: 0 }} pointerEvents="box-none">
+          {header}
+        </View>
+      ) : null}
       {footer && !keyboardOpen ? <View style={[s.footer, grid && { backgroundColor: colors.sky }]}>{footer}</View> : null}
     </SafeAreaView>
   );
