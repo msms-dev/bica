@@ -36,7 +36,7 @@ function StreakBadge({ streak, onPress }: { streak: number; onPress: () => void 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${days(streak)} in a row. Show this week`}
+      accessibilityLabel={`${streak} day streak. Show this week`}
       onPress={onPress}
       style={({ pressed }) => ({
         flexDirection: 'row',
@@ -58,7 +58,7 @@ function StreakBadge({ streak, onPress }: { streak: number; onPress: () => void 
       </Svg>
       <View>
         <Text style={{ fontFamily: fonts.condBold, fontSize: 26, lineHeight: 28, color: colors.tramInk }}>{streak}</Text>
-        <Text style={{ fontFamily: fonts.cond, fontSize: 12, lineHeight: 13, color: colors.tramInk }}>{streak === 1 ? 'day' : 'days'}</Text>
+        <Text style={{ fontFamily: fonts.cond, fontSize: 12, lineHeight: 13, color: colors.tramInk }}>day streak</Text>
       </View>
     </Pressable>
   );
