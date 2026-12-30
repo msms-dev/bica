@@ -44,12 +44,15 @@ function HouseRow({ w, base, colors: walls, roof = ROOF, min = 50, max = 84, wid
 }
 
 /** Short white ripples scattered over water. */
-function Ripples({ w, top, bottom, seed = 1, color = '#FFFFFF' }: { w: number; top: number; bottom: number; seed?: number; color?: string }) {
+function Ripples({ w, top, bottom, seed = 1, color = '#FFFFFF', boats = [] }: { w: number; top: number; bottom: number; seed?: number; color?: string; boats?: { x: number; y: number }[] }) {
   const out: React.ReactNode[] = [];
   let k = 0;
+  // Keep clear of the boats: no ripple drawn across a hull, sail or mast.
+  const onBoat = (x: number, y: number) => boats.some((b) => x + 34 > b.x - 10 && x < b.x + 90 && y > b.y - 40 && y - 6 < b.y + 20);
   for (let y = top; y < bottom; y += 20) {
     for (let j = 0; j < Math.max(2, Math.round(w / 140)); j++, k++) {
       const x = pick(k + seed, 7) * (w - 30);
+      if (onBoat(x, y)) continue;
       out.push(<Path key={k} d={`M${x} ${y} q8 -5 16 0 t16 0`} stroke={color} strokeWidth={2.5} fill="none" opacity={0.6} strokeLinecap="round" />);
     }
   }
@@ -174,9 +177,9 @@ export function Ground({ place, w, h }: { place: PlaceId; w: number; h: number }
           <Quay w={w} y={quay} />
           <Water w={w} top={water} h={h} />
           <Bridge w={w} deck={water + 22} water={water} />
-          <Boat x={w * 0.62} y={water + 30} kind="rabelo" />
-          <Boat x={w * 0.12} y={water + 72} kind="rabelo" />
-          <Ripples w={w} top={water + 14} bottom={h - 6} seed={3} />
+          <Boat x={w * 0.62} y={water + 64} kind="rabelo" />
+          <Boat x={w * 0.06} y={water + 96} kind="rabelo" />
+          <Ripples w={w} top={water + 14} bottom={h - 6} seed={3} boats={[{ x: w * 0.62, y: water + 64 }, { x: w * 0.06, y: water + 96 }]} />
         </G>
       );
     case 'lisboa':
@@ -186,7 +189,7 @@ export function Ground({ place, w, h }: { place: PlaceId; w: number; h: number }
           <Quay w={w} y={quay} />
           <Water w={w} top={water} h={h} />
           <Boat x={w * 0.5} y={water + 40} kind="ferry" />
-          <Ripples w={w} top={water + 14} bottom={h - 6} seed={6} />
+          <Ripples w={w} top={water + 14} bottom={h - 6} seed={6} boats={[{ x: w * 0.5, y: water + 40 }]} />
         </G>
       );
     case 'coimbra':
@@ -197,7 +200,7 @@ export function Ground({ place, w, h }: { place: PlaceId; w: number; h: number }
           <Water w={w} top={water} h={h} />
           <Boat x={w * 0.55} y={water + 36} kind="rowing" />
           <Boat x={w * 0.15} y={water + 70} kind="rowing" />
-          <Ripples w={w} top={water + 14} bottom={h - 6} seed={8} />
+          <Ripples w={w} top={water + 14} bottom={h - 6} seed={8} boats={[{ x: w * 0.55, y: water + 36 }, { x: w * 0.15, y: water + 70 }]} />
         </G>
       );
     case 'aveiro':
@@ -220,7 +223,7 @@ export function Ground({ place, w, h }: { place: PlaceId; w: number; h: number }
           <Water w={w} top={water} h={h} />
           <Boat x={w * 0.58} y={water + 34} kind="moliceiro" />
           <Boat x={w * 0.1} y={water + 70} kind="moliceiro" />
-          <Ripples w={w} top={water + 14} bottom={h - 6} seed={10} />
+          <Ripples w={w} top={water + 14} bottom={h - 6} seed={10} boats={[{ x: w * 0.58, y: water + 34 }, { x: w * 0.1, y: water + 70 }]} />
         </G>
       );
     case 'douro':
@@ -233,7 +236,7 @@ export function Ground({ place, w, h }: { place: PlaceId; w: number; h: number }
           <Water w={w} top={water} h={h} />
           <Boat x={w * 0.55} y={water + 32} kind="rabelo" />
           <Boat x={w * 0.1} y={water + 70} kind="rabelo" />
-          <Ripples w={w} top={water + 14} bottom={h - 6} seed={12} />
+          <Ripples w={w} top={water + 14} bottom={h - 6} seed={12} boats={[{ x: w * 0.55, y: water + 32 }, { x: w * 0.1, y: water + 70 }]} />
         </G>
       );
     case 'algarve':
@@ -250,7 +253,7 @@ export function Ground({ place, w, h }: { place: PlaceId; w: number; h: number }
             fill="none"
           />
           <Boat x={w * 0.6} y={water + 50} kind="fishing" />
-          <Ripples w={w} top={water + 34} bottom={h - 6} seed={14} />
+          <Ripples w={w} top={water + 34} bottom={h - 6} seed={14} boats={[{ x: w * 0.6, y: water + 50 }]} />
         </G>
       );
     case 'sintra': // forest and a stone wall along the road
