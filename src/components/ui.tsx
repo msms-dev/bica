@@ -10,7 +10,6 @@ import {
   type ViewStyle,
   Keyboard,
   Platform,
-  useWindowDimensions,
   type ScrollViewInstance,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -71,37 +70,6 @@ function useKeyboardOpen(): boolean {
   return open;
 }
 
-/**
- * Lisbon pavement: the "mar largo" wave pattern of the city's calçada, in faint stone tones,
- * drawn behind a screen. It stays still while content scrolls.
- */
-export function GridPaper() {
-  const { width: w, height: h } = useWindowDimensions();
-  const L = 140; // wavelength
-  const A = 13; // wave height
-  const T = 20; // band thickness
-  const gap = 58; // distance between bands
-  const wave = (y: number, dir: 1 | -1) => {
-    const pts: string[] = [];
-    const xs: number[] = [];
-    for (let x = -20; x <= w + 20; x += 10) xs.push(x);
-    if (dir === -1) xs.reverse();
-    for (const x of xs) pts.push(`${x.toFixed(0)} ${(y + A * Math.sin((2 * Math.PI * x) / L)).toFixed(1)}`);
-    return pts;
-  };
-  const bands: React.ReactNode[] = [];
-  for (let y = 24, n = 0; y < h + gap; y += gap, n++) {
-    const top = wave(y, 1);
-    const bottom = wave(y + T, -1);
-    bands.push(<Path key={n} d={`M ${top.join(' L ')} L ${bottom.join(' L ')} Z`} fill={colors.calcada} />);
-  }
-  return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <Svg width={w} height={h}>{bands}</Svg>
-    </View>
-  );
-}
-
 export function Screen({
   children,
   footer,
@@ -116,13 +84,12 @@ export function Screen({
   footer?: React.ReactNode;
   scroll?: boolean;
   pad?: boolean;
-  /** Calçada wave background. Only the main screen of each tab uses it; pages you tap into stay plain so their own charts and videos don't clash with it. */
+  /** The deeper sky behind the four tab screens. Pages you tap into stay light. */
   grid?: boolean;
 }) {
   const keyboardOpen = useKeyboardOpen();
   return (
-    <SafeAreaView style={s.screen} edges={['top', 'left', 'right']}>
-      {grid ? <GridPaper /> : null}
+    <SafeAreaView style={[s.screen, grid && { backgroundColor: colors.sky }]} edges={['top', 'left', 'right']}>
       {scroll ? (
         <ScrollView
           ref={scrollRef}
@@ -138,7 +105,7 @@ export function Screen({
           {children}
         </Pressable>
       )}
-      {footer && !keyboardOpen ? <View style={s.footer}>{footer}</View> : null}
+      {footer && !keyboardOpen ? <View style={[s.footer, grid && { backgroundColor: colors.sky }]}>{footer}</View> : null}
     </SafeAreaView>
   );
 }
@@ -170,7 +137,7 @@ export function Button({
   label: string;
   onPress?: () => void;
   href?: Href;
-  kind?: 'primary' | 'secondary' | 'ghost';
+  kind?: 'primary' | 'secondary' | 'ghost' | 'go' | 'good' | 'bad';
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
@@ -180,7 +147,9 @@ export function Button({
     onPress?.();
     if (href) router.push(href);
   };
-  const primary = kind === 'primary';
+  const solid = kind === 'primary' || kind === 'go' || kind === 'good' || kind === 'bad';
+  const look = kind === 'go' ? s.buttonGo : kind === 'good' ? s.buttonGood : kind === 'bad' ? s.buttonBad : kind === 'primary' ? s.buttonPrimary : kind === 'secondary' ? s.buttonSecondary : s.buttonGhost;
+  const ink = kind === 'go' ? colors.tramInk : solid ? colors.onAccent : kind === 'secondary' ? colors.accent : colors.accent;
   return (
     <Pressable
       accessibilityRole="button"
@@ -188,13 +157,14 @@ export function Button({
       onPress={press}
       style={({ pressed }) => [
         s.button,
-        primary ? s.buttonPrimary : kind === 'secondary' ? s.buttonSecondary : s.buttonGhost,
+        look,
         disabled && { opacity: 0.45 },
-        pressed && { opacity: 0.8 },
+        pressed && solid && { borderBottomWidth: 1, marginTop: 3 },
+        pressed && !solid && { opacity: 0.8 },
         style,
       ]}
     >
-      <Text style={[s.buttonText, { color: primary ? colors.onAccent : kind === 'secondary' ? colors.ink : colors.accent }]}>
+      <Text style={[s.buttonText, { color: ink }]}>
         {label}
       </Text>
     </Pressable>
@@ -261,7 +231,7 @@ export function Segmented<T extends string | number>({
 export function Bar({ value, color = colors.accent, height = 6 }: { value: number; color?: string; height?: number }) {
   const pct = Math.max(0, Math.min(1, value)) * 100;
   return (
-    <View style={{ height, borderRadius: height / 2, backgroundColor: colors.border, flex: 1, overflow: 'hidden' }}>
+    <View style={{ height, borderRadius: height / 2, backgroundColor: colors.surfaceInset, flex: 1, overflow: 'hidden' }}>
       <View style={{ width: `${pct}%`, height, borderRadius: height / 2, backgroundColor: color }} />
     </View>
   );
@@ -327,27 +297,30 @@ export function Rich({ text, style }: { text: string; style?: StyleProp<TextStyl
 export const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   screenPad: { paddingHorizontal: space.screen, paddingTop: 8 },
-  footer: { paddingHorizontal: space.screen, paddingTop: 10, paddingBottom: 16, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.bg },
-  h1: { fontFamily: fonts.sansSemi, fontSize: 28, lineHeight: 34, color: colors.ink, letterSpacing: -0.3 },
-  h2: { fontFamily: fonts.sansSemi, fontSize: 18, lineHeight: 24, color: colors.ink },
+  footer: { paddingHorizontal: space.screen, paddingTop: 10, paddingBottom: 16, backgroundColor: colors.bg },
+  h1: { fontFamily: fonts.bold, fontSize: 28, lineHeight: 34, color: colors.ink },
+  h2: { fontFamily: fonts.bold, fontSize: 19, lineHeight: 25, color: colors.ink },
   body: { fontFamily: fonts.sans, fontSize: 15, lineHeight: 22, color: colors.ink },
   muted: { fontFamily: fonts.sans, fontSize: 13, lineHeight: 19, color: colors.muted },
   mono: { fontFamily: fonts.mono, fontSize: 14, lineHeight: 21, color: colors.ink },
-  kicker: { fontFamily: fonts.sansSemi, fontSize: 12, letterSpacing: 0.8, color: colors.accent },
-  label: { fontFamily: fonts.sansSemi, fontSize: 12, letterSpacing: 0.8, color: colors.muted, textTransform: 'uppercase' },
-  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: space.card, gap: 10 },
-  inset: { backgroundColor: colors.surfaceInset, borderWidth: 1, borderColor: colors.border, borderRadius: radius.sm, padding: 12, gap: 6 },
-  button: { minHeight: 52, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
-  buttonPrimary: { backgroundColor: colors.accent },
-  buttonSecondary: { borderWidth: 1, borderColor: colors.border, minHeight: 44, borderRadius: radius.sm, backgroundColor: colors.bg },
+  kicker: { fontFamily: fonts.bold, fontSize: 14, color: colors.accent },
+  label: { fontFamily: fonts.bold, fontSize: 15, color: colors.inkSoft },
+  card: { backgroundColor: colors.surface, borderWidth: 0, borderBottomWidth: 3, borderColor: colors.ledge, borderRadius: radius.lg, padding: space.card, gap: 10 },
+  inset: { backgroundColor: colors.surfaceInset, borderRadius: radius.md, padding: 12, gap: 6 },
+  button: { minHeight: 54, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  buttonPrimary: { backgroundColor: colors.accent, borderBottomWidth: 4, borderColor: colors.accentDark },
+  buttonGo: { backgroundColor: colors.tram, borderBottomWidth: 4, borderColor: colors.tramDark },
+  buttonGood: { backgroundColor: colors.good, borderBottomWidth: 4, borderColor: colors.goodDark },
+  buttonBad: { backgroundColor: colors.bad, borderBottomWidth: 4, borderColor: colors.badDark },
+  buttonSecondary: { borderWidth: 2, borderBottomWidth: 4, borderColor: colors.border, minHeight: 50, backgroundColor: colors.surface },
   buttonGhost: { minHeight: 44 },
-  buttonText: { fontFamily: fonts.sansSemi, fontSize: 16 },
+  buttonText: { fontFamily: fonts.bold, fontSize: 17 },
   header: { flexDirection: 'row', alignItems: 'center', height: 44 },
   iconBtn: { width: 44, height: 44, justifyContent: 'center' },
-  segmented: { flexDirection: 'row', borderWidth: 1, borderColor: colors.border, borderRadius: radius.sm, overflow: 'hidden', backgroundColor: colors.bg },
+  segmented: { flexDirection: 'row', borderWidth: 2, borderColor: colors.border, borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.surface },
   segment: { flex: 1, minHeight: 36, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
   segmentText: { fontFamily: fonts.sansMedium, fontSize: 13 },
   toggle: { width: 50, height: 30, borderRadius: 15, borderWidth: 1 },
   knob: { position: 'absolute', top: 3, width: 22, height: 22, borderRadius: 11 },
-  chip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.border },
+  chip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.md, borderWidth: 2, borderColor: colors.border, backgroundColor: colors.surface },
 });

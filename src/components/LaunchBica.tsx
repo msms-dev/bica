@@ -7,7 +7,6 @@ import { AccessibilityInfo, Animated, Easing, StyleSheet, View, useWindowDimensi
 import { useStore } from '../engine/store.tsx';
 import { colors, fonts } from '../theme/tokens.ts';
 import { Guarda, type Mood } from './Guarda.tsx';
-import { GridPaper } from './ui.tsx';
 
 const SIZE = 150;
 
@@ -63,9 +62,8 @@ export function LaunchBica() {
   return (
     <Animated.View
       pointerEvents="none"
-      style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', opacity: fade }]}
+      style={[StyleSheet.absoluteFill, { backgroundColor: colors.sky, alignItems: 'center', justifyContent: 'center', opacity: fade }]}
     >
-      <GridPaper />
       <View style={{ alignItems: 'center' }}>
         <Animated.View style={{ transform: [{ translateX }] }}>
           {ready && still !== null ? (

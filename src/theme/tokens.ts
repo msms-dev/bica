@@ -1,35 +1,42 @@
-// Bica design tokens: Monty's calm cream notebook with azulejo blue, plus tram yellow for rewards
-// and one colour per kind of word.
+// Bica design tokens: "A viagem". Sky and deep tram-line blue, tram yellow for what's next and rewards,
+// green for Validado, and one colour per kind of word.
 import type { Part } from '../course/types.ts';
 
 export const colors = {
-  bg: '#FAF7F0',
+  /** Light sky: behind lesson screens and pages you tap into. */
+  bg: '#F4F8FC',
+  /** Deeper sky: behind the four tab screens, where the journey happens. */
+  sky: '#DCEBFA',
   surface: '#FFFFFF',
-  surfaceInset: '#F3EFE6',
-  border: '#DDD5C4',
-  borderStrong: '#C9C0AD',
-  gridLine: '#ECE6DA',
+  surfaceInset: '#EEF4FB',
+  border: '#D3DEEC',
+  borderStrong: '#9FB6D3',
+  /** The solid "ledge" under raised cards and buttons. */
+  ledge: '#B9CBE2',
   ink: '#1E2430',
   inkSoft: '#3D4452',
   muted: '#5A6170',
+  faint: '#9AA3B2',
   accent: '#1D4E89',
   accentDark: '#123563',
-  accentTint: '#EEF2F8',
+  accentTint: '#EAF1FA',
   onAccent: '#FFFFFF',
   tram: '#F4B400',
   tramDark: '#C99200',
   tramTint: '#FFF3C7',
   tramInk: '#4A3500',
-  paperLine: 'rgba(29,78,137,0.09)',
-  paperCurve: 'rgba(29,78,137,0.10)',
-  /** The dark stones of the calçada pattern, kept very faint. */
-  calcada: 'rgba(60,52,40,0.055)',
-  good: '#2F7D46',
-  goodTint: '#E5F2E8',
+  river: '#8FB2DE',
+  hill: '#C4D9F1',
+  good: '#2C8A41',
+  goodDark: '#1F6B31',
+  goodTint: '#DFF2E3',
+  goodInk: '#1F5A2C',
   warn: '#B34A22',
   warnTint: '#FFF1EA',
-  bad: '#B3261E',
-  badTint: '#FBE4E2',
+  bad: '#D2453B',
+  badDark: '#A8322A',
+  badTint: '#FDE3E0',
+  badInk: '#8E2A22',
 } as const;
 
 /** Each kind of word has a fill (behind the word) and an ink (the word itself). */
@@ -45,10 +52,16 @@ export const fonts = {
   sans: 'IBMPlexSans_400Regular',
   sansMedium: 'IBMPlexSans_500Medium',
   sansSemi: 'IBMPlexSans_600SemiBold',
-  serif: 'IBMPlexSerif_500Medium',
-  mono: 'JetBrainsMono_500Medium',
-  monoBold: 'JetBrainsMono_700Bold',
+  /** Headings and Portuguese sentences (it used to be a serif; now bold sans). */
+  serif: 'IBMPlexSans_700Bold',
+  bold: 'IBMPlexSans_700Bold',
+  /** Tickets, stamps and stop numbers. */
+  cond: 'IBMPlexSansCondensed_600SemiBold',
+  condBold: 'IBMPlexSansCondensed_700Bold',
+  /** Small data like verb endings: the condensed face, not a monospace. */
+  mono: 'IBMPlexSansCondensed_600SemiBold',
+  monoBold: 'IBMPlexSansCondensed_700Bold',
 } as const;
 
 export const space = { xs: 4, sm: 8, md: 14, card: 16, screen: 20 } as const;
-export const radius = { sm: 8, md: 12, lg: 16 } as const;
+export const radius = { sm: 8, md: 12, lg: 16, xl: 20 } as const;
