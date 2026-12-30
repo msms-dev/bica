@@ -7,16 +7,13 @@ import { PLACES } from '../../course/places.ts';
 import { useStore } from '../../engine/store.tsx';
 import { streakDays } from '../../engine/learner.ts';
 import { currentPlaceIndex, placeDone } from '../../engine/journey.ts';
-import { dayKey } from '../../engine/srs.ts';
 import { Screen } from '../../components/ui.tsx';
 import { Guarda } from '../../components/Guarda.tsx';
 import { MiniPostcard } from '../../components/Postcard.tsx';
 import { SettingRow } from '../../components/Sheet.tsx';
-import { CheckIcon } from '../../components/icons.tsx';
+import { WeekStrip } from '../../components/WeekStrip.tsx';
 import { colors, fonts, radius } from '../../theme/tokens.ts';
 
-const DAY = 24 * 60 * 60 * 1000;
-const LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
 export default function MeScreen() {
   const router = useRouter();
@@ -86,7 +83,6 @@ function Passport() {
   const { state, now } = useStore();
   const streak = streakDays(state, now);
   const here = currentPlaceIndex(state);
-  const days = Array.from({ length: 7 }, (_, k) => now - (6 - k) * DAY);
   return (
     <View style={{ backgroundColor: colors.accent, borderRadius: radius.xl, borderBottomWidth: 5, borderColor: colors.accentDark, padding: 18, gap: 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
@@ -103,32 +99,7 @@ function Passport() {
         <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.onAccent }}>
           {streak > 0 ? `${streak} day${streak === 1 ? '' : 's'} in a row` : 'Ride today to start a streak'}
         </Text>
-        <View style={{ flexDirection: 'row' }} accessibilityLabel={`This week: ${days.filter((d) => (state.xpByDay[dayKey(d)] ?? 0) > 0).length} of 7 days`}>
-          {days.map((d, k) => {
-            const rode = (state.xpByDay[dayKey(d)] ?? 0) > 0;
-            const today = k === 6;
-            return (
-              <View key={k} style={{ flex: 1, alignItems: 'center', gap: 4 }}>
-                <View
-                  style={{
-                    width: 32,
-                    height: 32,
-                    borderRadius: 16,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor: rode ? (today ? colors.tram : '#F4E3A1') : 'transparent',
-                    borderWidth: rode ? 0 : 2,
-                    borderStyle: 'dashed',
-                    borderColor: today ? colors.tram : '#8FB2DE',
-                  }}
-                >
-                  {rode ? <CheckIcon color={colors.accent} size={16} /> : null}
-                </View>
-                <Text style={{ fontFamily: today ? fonts.bold : fonts.sansSemi, fontSize: 12, color: today ? colors.onAccent : '#BFD3EC' }}>{LETTERS[new Date(d).getDay()]}</Text>
-              </View>
-            );
-          })}
-        </View>
+        <WeekStrip onDark />
       </View>
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

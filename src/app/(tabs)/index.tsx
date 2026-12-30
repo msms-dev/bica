@@ -2,14 +2,14 @@
 // guarda-freio waits at your next stop, and its ticket sits at the bottom. Tap any stop for its ticket.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Text, View, type ScrollViewInstance } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { ALL_STOPS, UNITS, sentenceById, stopById, unitById } from '../../course/index.ts';
 import { placeOfUnit } from '../../course/places.ts';
 import { prefetch, stopClipIds } from '../../audio/cache.ts';
 import { useStore } from '../../engine/store.tsx';
 import { nextStop, streakDays, xpToday } from '../../engine/learner.ts';
 import { Screen } from '../../components/ui.tsx';
-import { RouteTop, type TopLook } from '../../components/RouteTop.tsx';
+import { RouteTop } from '../../components/RouteTop.tsx';
 import { RouteScene } from '../../components/RouteScene.tsx';
 import { StopSwiper } from '../../components/StopSwiper.tsx';
 import type { Mood } from '../../components/Guarda.tsx';
@@ -90,13 +90,10 @@ export default function RouteScreen() {
     />
   ) : undefined;
 
-  // Comparing looks for the top: /?top=sky|glass|sign (sky by default).
-  const { top } = useLocalSearchParams<{ top?: string }>();
-  const look: TopLook = top === 'glass' || top === 'sign' ? top : 'sky';
-  const header = <RouteTop look={look} unitId={unit.id} place={place.name} title={unit.title} streak={streak} onOpenMap={() => router.navigate('/map')} />;
+  const header = <RouteTop unitId={unit.id} place={place.name} title={unit.title} streak={streak} onOpenMap={() => router.navigate('/map')} />;
 
   return (
-    <Screen grid scrollRef={scroller} footer={footer} header={header} floatHeader={look === 'glass'}>
+    <Screen grid scrollRef={scroller} footer={footer} header={header}>
       {says ? (
         <View style={{ alignSelf: 'flex-start', maxWidth: '86%', backgroundColor: colors.surface, borderRadius: radius.lg, borderBottomWidth: 3, borderColor: colors.ledge, paddingHorizontal: 14, paddingVertical: 10 }}>
           <Text style={{ fontFamily: fonts.sansMedium, fontSize: 15, lineHeight: 21, color: colors.ink }}>{says}</Text>
