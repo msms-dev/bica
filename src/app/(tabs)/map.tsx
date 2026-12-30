@@ -1,7 +1,8 @@
 // Map: the journey around Portugal. A small map of the country, then every place on the tram line.
 // The place you're in is open with its units; tap any other place to open it, and a unit to see its stops.
-import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { AccessibilityInfo, Animated, Easing, Pressable, Text, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import { useRouter } from 'expo-router';
 import { ALL_STOPS } from '../../course/index.ts';
 import { PLACES, unitsOfPlace, type PlaceId } from '../../course/places.ts';
@@ -20,6 +21,8 @@ export default function MapScreen() {
   const [open, setOpen] = useState<PlaceId | 'none' | null>(null);
   const [showEarlier, setShowEarlier] = useState(false);
   const openId = open ?? PLACES[here].id;
+  // Each time a place opens, its units' arrows nudge once, to show they open.
+  const nudge = useNudge(openId);
   const placesDone = PLACES.filter((p) => placeDone(state, p)).length;
   const last = PLACES[PLACES.length - 1];
   const after = PLACES[here + 1];
@@ -129,7 +132,7 @@ export default function MapScreen() {
                 {done ? <Stamp size="sm" style={{ marginRight: 12 }} /> : null}
               </Pressable>
               {isOpen ? (
-                <View style={{ paddingHorizontal: 12, paddingTop: 4, paddingBottom: 6 }}>
+                <View style={{ paddingHorizontal: 10, paddingTop: 6, paddingBottom: 10, gap: 6 }}>
                   {units.map((u) => {
                     const hole: Hole = unitDone(state, u) ? 'done' : next?.unit === u.id ? 'now' : 'todo';
                     const doneStops = u.stops.filter((s) => state.stops[s.id]).length;
@@ -137,20 +140,35 @@ export default function MapScreen() {
                       <Pressable
                         key={u.id}
                         accessibilityRole="button"
-                        accessibilityLabel={`Unit ${u.id}, ${u.title}, ${doneStops} of ${u.stops.length} stops done`}
+                        accessibilityLabel={`Open unit ${u.id}, ${u.title}, ${doneStops} of ${u.stops.length} stops done`}
                         onPress={() => router.push({ pathname: '/unit/[id]', params: { id: String(u.id) } })}
-                        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', minHeight: 40, gap: 8, opacity: pressed ? 0.6 : 1 })}
+                        style={({ pressed }) => ({
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          minHeight: 48,
+                          gap: 10,
+                          paddingLeft: 10,
+                          paddingRight: 6,
+                          backgroundColor: hole === 'now' ? colors.tramTint : colors.surfaceInset,
+                          borderRadius: radius.md,
+                          borderBottomWidth: pressed ? 1 : 3,
+                          borderBottomColor: hole === 'now' ? colors.tram : colors.ledge,
+                          marginTop: pressed ? 2 : 0,
+                        })}
                       >
-                        <Text
-                          numberOfLines={1}
-                          style={{ flex: 1, fontFamily: hole === 'now' ? fonts.bold : fonts.sansSemi, fontSize: 15, color: hole === 'todo' ? colors.muted : colors.ink }}
-                        >
-                          {u.id} {u.title}
-                        </Text>
-                        <Text style={{ fontFamily: fonts.cond, fontSize: 13, color: colors.muted }}>
-                          {doneStops}/{u.stops.length}
-                        </Text>
                         <PunchHole kind={hole} size={16} />
+                        <View style={{ flex: 1 }}>
+                          <Text
+                            numberOfLines={1}
+                            style={{ fontFamily: hole === 'now' ? fonts.bold : fonts.sansSemi, fontSize: 15, color: hole === 'todo' ? colors.inkSoft : colors.ink }}
+                          >
+                            {u.id}. {u.title}
+                          </Text>
+                          <Text style={{ fontFamily: fonts.cond, fontSize: 13, color: colors.muted }}>
+                            {doneStops} of {u.stops.length} stops
+                          </Text>
+                        </View>
+                        <OpenArrow nudge={nudge} />
                       </Pressable>
                     );
                   })}
@@ -189,5 +207,38 @@ function Dot({ kind, top = 8 }: { kind: 'done' | 'here' | 'todo' | 'end'; top?: 
         borderColor: kind === 'end' ? colors.accent : colors.borderStrong,
       }}
     />
+  );
+}
+
+/** A value that nudges right and back twice whenever `key` changes (still if Reduce Motion is on). */
+function useNudge(key: string): Animated.Value {
+  const [v] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    let cancelled = false;
+    void AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
+      if (reduce || cancelled) return;
+      const bump = Animated.sequence([
+        Animated.timing(v, { toValue: 1, duration: 180, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+        Animated.timing(v, { toValue: 0, duration: 220, easing: Easing.in(Easing.quad), useNativeDriver: true }),
+      ]);
+      Animated.sequence([Animated.delay(350), bump, bump]).start();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [key, v]);
+  return v;
+}
+
+/** "Open" with an arrow, on each unit row. */
+function OpenArrow({ nudge }: { nudge: Animated.Value }) {
+  const x = nudge.interpolate({ inputRange: [0, 1], outputRange: [0, 6] });
+  return (
+    <Animated.View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, transform: [{ translateX: x }] }}>
+      <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: colors.accent }}>Open</Text>
+      <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={colors.accent} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round">
+        <Path d="M9 6l6 6-6 6" />
+      </Svg>
+    </Animated.View>
   );
 }

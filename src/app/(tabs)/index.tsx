@@ -11,7 +11,7 @@ import { dueCount, nextStop, streakDays, xpToday } from '../../engine/learner.ts
 import { Screen } from '../../components/ui.tsx';
 import { GymIcon } from '../../components/icons.tsx';
 import { RouteScene } from '../../components/RouteScene.tsx';
-import { StopCard } from '../../components/StopCard.tsx';
+import { StopSwiper } from '../../components/StopSwiper.tsx';
 import type { Mood } from '../../components/Guarda.tsx';
 import { colors, fonts, radius } from '../../theme/tokens.ts';
 
@@ -79,10 +79,16 @@ export default function RouteScreen() {
     [sceneTop, unitId, nextId],
   );
 
-  const footer = picked ? (
-    <StopCard stop={picked} isNext={false} onClose={() => setSelected(null)} />
-  ) : next ? (
-    <StopCard stop={next} isNext />
+  // The ticket shows the picked stop, or the next one; swipe it for the others in this unit.
+  const shown = picked?.id ?? next?.id ?? null;
+  const footer = shown ? (
+    <StopSwiper
+      unit={unit}
+      stopId={shown}
+      nextId={next?.id ?? null}
+      onChange={(id) => setSelected(id === next?.id ? null : id)}
+      onClose={picked ? () => setSelected(null) : undefined}
+    />
   ) : undefined;
 
   const header = (
@@ -93,11 +99,11 @@ export default function RouteScreen() {
           onPress={() => router.navigate('/map')}
           style={{ flexShrink: 1, borderWidth: 2, borderColor: colors.accent, borderRadius: radius.md, padding: 3, backgroundColor: colors.surface }}
         >
-          <View style={{ borderWidth: 1.5, borderColor: colors.accent, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 4, alignItems: 'center' }}>
-            <Text style={{ fontFamily: fonts.cond, fontSize: 14, color: colors.accent }}>
+          <View style={{ borderWidth: 1.5, borderColor: colors.accent, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 3, alignItems: 'center' }}>
+            <Text style={{ fontFamily: fonts.cond, fontSize: 13, color: colors.accent }}>
               Unit {unit.id}, {place.name}
             </Text>
-            <Text style={{ fontFamily: fonts.bold, fontSize: 19, lineHeight: 23, color: colors.accent }}>{unit.title}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontFamily: fonts.bold, fontSize: unit.title.length > 16 ? 16 : 19, lineHeight: 22, color: colors.accent }}>{unit.title}</Text>
           </View>
         </Pressable>
         <View style={{ flex: 1 }} />

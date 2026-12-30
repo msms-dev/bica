@@ -237,26 +237,26 @@ function Agreement() {
   const rows = [
     { little: 'o', noun: 'café', adj: 'fri', end: 'o', en: 'the cold coffee', who: 'masculine' },
     { little: 'a', noun: 'água', adj: 'fri', end: 'a', en: 'the cold water', who: 'feminine' },
-    { little: 'os', noun: 'cafés', adj: 'fri', end: 'os', en: 'the cold coffees', who: 'masculine, more than one' },
-    { little: 'as', noun: 'águas', adj: 'fri', end: 'as', en: 'the cold waters', who: 'feminine, more than one' },
+    { little: 'os', noun: 'cafés', adj: 'fri', end: 'os', en: 'the cold coffees', who: 'masculine plural' },
+    { little: 'as', noun: 'águas', adj: 'fri', end: 'as', en: 'the cold waters', who: 'feminine plural' },
   ];
   return (
-    <View style={box}>
-      {rows.map((r) => (
+    <View style={[box, { paddingVertical: 6, gap: 0 }]}>
+      {rows.map((r, k) => (
         <Pressable
           key={r.end}
           accessibilityRole="button"
           accessibilityLabel={`${r.little} ${r.noun} ${r.adj}${r.end}, ${r.en}`}
           onPress={() => void speak(`${r.little} ${r.noun} ${r.adj}${r.end}`)}
-          style={{ flexDirection: 'row', alignItems: 'center', minHeight: 46, borderTopWidth: 1, borderTopColor: colors.surfaceInset, gap: 8 }}
+          style={{ flexDirection: 'row', alignItems: 'center', minHeight: 38, borderTopWidth: k ? 1 : 0, borderTopColor: colors.surfaceInset, gap: 8 }}
         >
-          <Text style={{ flex: 1, fontFamily: fonts.serif, fontSize: 20 }}>
+          <Text style={{ flex: 1, fontFamily: fonts.serif, fontSize: 17 }}>
             <Text style={{ color: partColor.little.ink }}>{r.little} </Text>
             <Text style={{ color: partColor.noun.ink }}>{r.noun} </Text>
             <Text style={{ color: partColor.adjective.ink }}>{r.adj}</Text>
             <Text style={{ color: partColor.adjective.ink, backgroundColor: partColor.adjective.fill, fontFamily: fonts.sansSemi }}>{r.end}</Text>
           </Text>
-          <Text style={{ width: 128, fontFamily: fonts.sans, fontSize: 12, color: colors.muted }}>{r.who}</Text>
+          <Text numberOfLines={1} style={{ fontFamily: fonts.sans, fontSize: 12, color: colors.muted }}>{r.who}</Text>
         </Pressable>
       ))}
     </View>
