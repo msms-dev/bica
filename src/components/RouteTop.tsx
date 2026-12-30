@@ -41,24 +41,24 @@ function StreakBadge({ streak, onPress }: { streak: number; onPress: () => void 
       style={({ pressed }) => ({
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 6,
+        gap: 4,
         backgroundColor: on ? colors.tram : colors.surface,
         borderRadius: radius.md,
-        borderBottomWidth: pressed ? 1 : 4,
+        borderBottomWidth: pressed ? 1 : 3,
         borderBottomColor: on ? colors.tramDark : colors.ledge,
         marginTop: pressed ? 3 : 0,
-        paddingLeft: 10,
-        paddingRight: 12,
-        paddingVertical: 6,
+        paddingLeft: 8,
+        paddingRight: 10,
+        paddingVertical: 4,
       })}
     >
       {/* a lively flame, filled once the streak is going, an outline at 0 */}
-      <Svg width={24} height={24} viewBox="0 0 24 24" fill={on ? colors.tramInk : 'none'} stroke={on ? colors.tramInk : colors.muted} strokeWidth={1.8} strokeLinejoin="round">
+      <Svg width={19} height={19} viewBox="0 0 24 24" fill={on ? colors.tramInk : 'none'} stroke={on ? colors.tramInk : colors.muted} strokeWidth={1.8} strokeLinejoin="round">
         <Path d="M14 1.5c0 4.5 4.5 6.5 4.5 12.5a6.5 6.5 0 0 1-13 0c0-3.6 1.4-6.4 3.4-8.4.2 3 1 4.8 2.6 5.6C10.6 7.6 11.6 4 14 1.5z" />
       </Svg>
       <View>
-        <Text style={{ fontFamily: fonts.condBold, fontSize: 26, lineHeight: 28, color: on ? colors.tramInk : colors.muted }}>{streak}</Text>
-        <Text style={{ fontFamily: fonts.cond, fontSize: 12, lineHeight: 13, color: on ? colors.tramInk : colors.muted }}>day streak</Text>
+        <Text style={{ fontFamily: fonts.condBold, fontSize: 21, lineHeight: 23, color: on ? colors.tramInk : colors.muted }}>{streak}</Text>
+        <Text style={{ fontFamily: fonts.cond, fontSize: 11, lineHeight: 12, color: on ? colors.tramInk : colors.muted }}>day streak</Text>
       </View>
     </Pressable>
   );
