@@ -22,7 +22,8 @@ import { PACK_NAMES, packSwaps } from '../../course/packs.ts';
 import { colors, fonts, partColor, radius } from '../../theme/tokens.ts';
 import Svg, { Path } from 'react-native-svg';
 import { PunchHoles, Stamp, type Hole } from '../../components/journey.tsx';
-import { placeOfUnit } from '../../course/places.ts';
+import { PLACES, placeOfUnit, unitsOfPlace } from '../../course/places.ts';
+import { Fact } from '../../components/Postcard.tsx';
 
 type Step =
   | { kind: 'concept' }
@@ -127,6 +128,15 @@ export default function StopScreen() {
   const firstOfKind = kindPos === 1 && step.kind !== 'idea';
   const intro = introFor(stop, step.kind, sameKind.length);
   const place = placeOfUnit(stop.unit);
+  const allDone = (stops: { id: string }[]) => stops.every((x) => state.stops[x.id]);
+  const unitStops = ALL_STOPS.filter((x) => x.unit === stop.unit);
+  // Was the unit, or the whole place, already finished before this stop? Then finishing it again isn't news.
+  const [before] = useState(() => ({ unit: allDone(unitStops), place: unitsOfPlace(place).every((u) => allDone(u.stops)) }));
+  const unitJustDone = step.kind === 'done' && !before.unit && allDone(unitStops);
+  const placeJustDone = step.kind === 'done' && !before.place && unitsOfPlace(place).every((u) => allDone(u.stops));
+  const nextPlace = PLACES[PLACES.indexOf(place) + 1];
+  // A fact now and then: when a unit is finished, one about where you are.
+  const fact = unitJustDone && !placeJustDone ? place.facts[(place.units.indexOf(stop.unit) + 1) % Math.max(1, place.facts.length)] : undefined;
   // One punch hole per step: punched once passed (red if that answer was wrong), yellow for where you are.
   const holes: Hole[] = steps
     .slice(0, -1)
@@ -309,6 +319,14 @@ export default function StopScreen() {
             <Stat label="Right" value={score.total ? `${score.right}/${score.total}` : '–'} color={colors.good} />
             <Stat label="Streak" value={`${streakDays(state, now)} day${streakDays(state, now) === 1 ? '' : 's'}`} color={colors.warn} />
           </View>
+          {fact ? (
+            <View style={{ alignSelf: 'stretch' }}>
+              <Fact text={fact.text} />
+            </View>
+          ) : null}
+          {placeJustDone ? (
+            <Text style={{ fontFamily: fonts.bold, fontSize: 17, color: colors.good, textAlign: 'center' }}>That's all of {place.called}. Validado!</Text>
+          ) : null}
           <View style={{ backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.border, borderRadius: radius.lg, padding: 14, alignSelf: 'stretch', gap: 4 }}>
             <Muted>Added to your Gym</Muted>
             <Text style={{ fontFamily: fonts.bold, fontSize: 17, color: colors.ink }}>
@@ -317,7 +335,9 @@ export default function StopScreen() {
           </View>
           <View style={{ flexDirection: 'row', gap: 10, alignSelf: 'stretch' }}>
             <Button kind="secondary" label="Done for now" onPress={() => router.back()} style={{ flex: 1, minHeight: 52 }} />
-            {following ? (
+            {placeJustDone && nextPlace ? (
+              <Button kind="go" label={`On to ${nextPlace.name}`} onPress={() => router.replace({ pathname: '/arrive/[id]', params: { id: nextPlace.id } })} style={{ flex: 1 }} />
+            ) : following ? (
               <Button label="Next stop" onPress={() => router.replace({ pathname: '/stop/[id]', params: { id: following.id } })} style={{ flex: 1 }} />
             ) : null}
           </View>

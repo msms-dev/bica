@@ -46,6 +46,7 @@ export default function RootLayout() {
             <Stack.Screen name="gym/session" options={{ gestureEnabled: false }} />
             <Stack.Screen name="verbs/index" />
             <Stack.Screen name="verbs/[id]" />
+            <Stack.Screen name="arrive/[id]" options={{ animation: 'fade_from_bottom' }} />
             <Stack.Screen name="tour" options={{ gestureEnabled: false, animation: 'fade' }} />
           </Stack>
           <LaunchBica />

@@ -176,7 +176,7 @@ function House({ x, y }: { x: number; y: number }) {
 }
 
 /** Each place's big landmark, in soft blues so the track and stops stay on top. */
-function Landmark({ place, x, y }: { place: PlaceId; x: number; y: number }) {
+export function Landmark({ place, x, y }: { place: PlaceId; x: number; y: number }) {
   const c = '#9FB6D3';
   const dark = colors.accent;
   switch (place) {
