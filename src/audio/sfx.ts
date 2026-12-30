@@ -1,6 +1,6 @@
 // Little sounds and vibrations: a chime for a right answer (climbing a scale through a stop), a soft
 // low note for a wrong one, the tram's "ding-ding" when you finish a stop, a tiny click when you place
-// a tile, and the guarda-freio's own bell when you tap him.
+// a tile, and the guarda-freio's own bell when you tap him: a tram's ding-ding, the same note twice.
 // Switched off with "Sounds and vibration" in Me.
 import * as Haptics from 'expo-haptics';
 import { Platform } from 'react-native';
