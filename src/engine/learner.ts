@@ -42,6 +42,9 @@ export const initialState: LearnerState = {
 
 export const XP = { stop: 15, gymItem: 2 } as const;
 
+/** The daily goal is kept as XP; on screen it's a number of stops. */
+export const goalStops = (xp: number) => Math.max(1, Math.round(xp / XP.stop));
+
 /** Version 2 added five building-block stops at the start of Unit 0, so the old 0.1-0.5 became 0.6-0.10. */
 const V2_STOPS: Record<string, string> = { '0.1': '0.6', '0.2': '0.7', '0.3': '0.8', '0.4': '0.9', '0.5': '0.10' };
 

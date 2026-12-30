@@ -1,196 +1,94 @@
-// Me: progress and settings.
-import { useState } from 'react';
+// Me: your journey. The passport (this week, your place stamps), three plain figures, the postcards
+// you've collected, the words you know, and a row into Settings.
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Pressable, Share, Text, View } from 'react-native';
-import { ALL_STOPS } from '../../course/index.ts';
+import { ALL_STOPS, wordById } from '../../course/index.ts';
+import { PLACES } from '../../course/places.ts';
 import { useStore } from '../../engine/store.tsx';
-import { streakDays, xpTotal } from '../../engine/learner.ts';
-import { sayItAvailable } from '../../engine/features.ts';
-import { applyReminder, reminderTimes } from '../../engine/reminders.ts';
-import { Button, Muted, Screen, Segmented } from '../../components/ui.tsx';
-import { PlayButtons } from '../../components/bica.tsx';
-import { feedback } from '../../audio/sfx.ts';
-import { colors, fonts, radius } from '../../theme/tokens.ts';
+import { streakDays } from '../../engine/learner.ts';
+import { currentPlaceIndex, placeDone } from '../../engine/journey.ts';
+import { dayKey } from '../../engine/srs.ts';
+import { Screen } from '../../components/ui.tsx';
 import { Guarda } from '../../components/Guarda.tsx';
-import { PLACES, unitsOfPlace } from '../../course/places.ts';
-import { currentPlaceIndex } from '../../engine/journey.ts';
-import type { PackId } from '../../course/types.ts';
+import { MiniPostcard } from '../../components/Postcard.tsx';
+import { SettingRow } from '../../components/Sheet.tsx';
+import { CheckIcon } from '../../components/icons.tsx';
+import { colors, fonts, radius } from '../../theme/tokens.ts';
+
+const DAY = 24 * 60 * 60 * 1000;
+const LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
 export default function MeScreen() {
   const router = useRouter();
-  const { state, updateSettings, resetAll } = useStore();
-  const [confirmReset, setConfirmReset] = useState(false);
-  const [reminderNote, setReminderNote] = useState('');
-  const s = state.settings;
+  const { state, now } = useStore();
+  const here = currentPlaceIndex(state);
+  const visited = PLACES.filter((p, i) => placeDone(state, p) || i <= here);
+  const stamped = PLACES.filter((p) => placeDone(state, p));
+  // Count the same words the Words you know list shows: ones still in the course.
+  const known = Object.entries(state.words).filter(([id]) => wordById[id]);
+  const words = known.length;
+  const fading = known.filter(([, m]) => m.due <= now).length;
+  const stops = ALL_STOPS.filter((s) => state.stops[s.id]).length;
 
   return (
     <Screen grid>
       <Passport />
 
-      <Button kind="secondary" label="Replay the welcome tour" onPress={() => router.push('/tour')} />
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <Figure value={stops} label="stops" />
+        <Figure value={words} label="words" />
+        <Figure value={stamped.length} label={stamped.length === 1 ? 'place' : 'places'} />
+      </View>
 
-      <View style={card}>
-        <Text style={h}>Theme words</Text>
-        <Muted>Example words lean towards what you're interested in. The grammar order stays the same.</Muted>
-        <Segmented<PackId | 'none'>
-          label="Theme words"
-          value={s.pack}
-          onChange={(pack) => updateSettings({ pack })}
-          options={[
-            { value: 'food', label: 'Food' },
-            { value: 'travel', label: 'Travel' },
-            { value: 'work', label: 'Work' },
-            { value: 'family', label: 'Family' },
-            { value: 'none', label: 'Mix' },
-          ]}
-        />
-        <Muted>
-          {s.pack === 'food' || s.pack === 'none'
-            ? 'The course examples already use plenty of food and everyday words.'
-            : 'Lessons add extra example sentences with these words, and they come into your Gym too.'}
-        </Muted>
+      <View style={{ gap: 8 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 4 }}>
+          <Text accessibilityRole="header" style={h2}>
+            Your postcards
+          </Text>
+          <Text style={{ fontFamily: fonts.sans, fontSize: 13, color: colors.muted }}>
+            {visited.length} of {PLACES.length}
+          </Text>
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 8, gap: 12 }}>
+          {visited.map((p, i) => (
+            <Pressable
+              key={p.id}
+              accessibilityRole="button"
+              accessibilityLabel={`${p.name} postcard`}
+              onPress={() => router.push({ pathname: '/arrive/[id]', params: { id: p.id, look: '1' } })}
+            >
+              <MiniPostcard place={p} tilt={[-3, 2, -2, 3, -1][i % 5]} />
+            </Pressable>
+          ))}
+        </ScrollView>
       </View>
 
       <View style={card}>
-        <Text style={h}>Slow button speed</Text>
-        <Muted>Audio is already recorded slowly. The slow button slows it further.</Muted>
-        <Segmented<number>
-          label="Slow speed"
-          value={s.slowRate}
-          onChange={(slowRate) => updateSettings({ slowRate })}
-          options={[
-            { value: 0.6, label: '0.6×' },
-            { value: 0.75, label: '0.75×' },
-            { value: 0.9, label: '0.9×' },
-          ]}
-        />
-        <PlayButtons text="Bom dia, chamo-me Maxwell." compact />
-      </View>
-
-      <View style={card}>
-        <Text style={h}>Sounds and vibration</Text>
-        <Muted>A bell for a right answer, a buzz for a wrong one, and the tram bell when you finish a stop.</Muted>
-        <Segmented<'on' | 'off'>
-          label="Sounds and vibration"
-          value={s.feedback ? 'on' : 'off'}
-          onChange={(v) => {
-            updateSettings({ feedback: v === 'on' });
-            if (v === 'on') setTimeout(() => feedback('right'), 50);
-          }}
-          options={[
-            { value: 'on', label: 'On' },
-            { value: 'off', label: 'Off' },
-          ]}
+        <SettingRow
+          first
+          title="Words you know"
+          sub={words ? (fading ? `${fading} fading: practise them in the Gym` : 'All fresh. Muito bem!') : 'Finish a stop and its words appear here'}
+          value={String(words)}
+          onPress={() => router.push('/words')}
         />
       </View>
 
       <View style={card}>
-        <Text style={h}>Daily goal</Text>
-        <Segmented<number>
-          label="Daily goal"
-          value={s.dailyGoal}
-          onChange={(dailyGoal) => updateSettings({ dailyGoal })}
-          options={[
-            { value: 20, label: '20 XP' },
-            { value: 30, label: '30 XP' },
-            { value: 50, label: '50 XP' },
-          ]}
-        />
-      </View>
-
-      <View style={card}>
-        <Text style={h}>Daily reminder</Text>
-        <Segmented<string>
-          label="Daily reminder"
-          value={s.reminder}
-          onChange={async (reminder) => {
-            updateSettings({ reminder });
-            const ok = await applyReminder(reminder).catch(() => false);
-            setReminderNote(ok ? '' : 'Allow notifications for Bica in Settings to get reminders.');
-          }}
-          options={reminderTimes.map((t) => ({ value: t, label: t === 'off' ? 'Off' : t }))}
-        />
-        {reminderNote ? <Muted>{reminderNote}</Muted> : null}
-      </View>
-
-      <View style={card}>
-        <Text style={h}>Sounds to fix</Text>
-        <Muted>
-          Long-press Hear it (or a verb form) when a recording sounds wrong, ends too soon or isn’t clear. It goes on this list; send
-          the list to your Mac and re-record them there.
-        </Muted>
-        {(s.flaggedClips ?? []).length ? (
-          <>
-            {(s.flaggedClips ?? []).map((f) => (
-              <Text key={f.id} style={{ fontFamily: fonts.sans, fontSize: 15, color: colors.ink }}>
-                {f.text}
-              </Text>
-            ))}
-            <Button
-              label={`Send the list (${(s.flaggedClips ?? []).length})`}
-              onPress={() => {
-                const list = s.flaggedClips ?? [];
-                void Share.share({
-                  message: [
-                    'Bica sounds to fix:',
-                    ...list.map((f) => `• ${f.text}`),
-                    '',
-                    'In the bica folder on the Mac:',
-                    `node scripts/check-audio.mjs --flags=${list.map((f) => f.id).join(',')}`,
-                  ].join('\n'),
-                });
-              }}
-            />
-            <Button kind="secondary" label="Clear the list" onPress={() => updateSettings({ flaggedClips: [] })} />
-          </>
-        ) : (
-          <Muted>Nothing flagged.</Muted>
-        )}
-      </View>
-
-      <View style={card}>
-        <Text style={h}>Say it</Text>
-        <Muted>
-          {sayItAvailable
-            ? 'On. Speaking practice uses your phone’s speech recognition, set to European Portuguese.'
-            : 'Coming soon. Speaking practice switches on when Bica has its own app build.'}
-        </Muted>
-      </View>
-
-      <View style={card}>
-        <Text style={h}>Reset progress</Text>
-        <Muted>Clears finished stops, the Gym and XP. Settings stay.</Muted>
-        {confirmReset ? (
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Button kind="secondary" label="Cancel" onPress={() => setConfirmReset(false)} style={{ flex: 1 }} />
-            <Button
-              label="Yes, reset"
-              onPress={() => {
-                resetAll();
-                setConfirmReset(false);
-              }}
-              kind="bad" style={{ flex: 1 }}
-            />
-          </View>
-        ) : (
-          <Button kind="secondary" label="Reset progress" onPress={() => setConfirmReset(true)} />
-        )}
+        <SettingRow first title="Settings" sub="Example words, daily goal, reminder, sound" onPress={() => router.push('/settings')} />
       </View>
     </Screen>
   );
 }
 
-/** Your passport: how far you've come, and a stamp for every place. Tap a stamp to see its postcard. */
+/** Your passport: this week's days, and a stamp for every place. Tap a stamp to see its postcard. */
 function Passport() {
   const router = useRouter();
   const { state, now } = useStore();
   const streak = streakDays(state, now);
-  const stops = Object.keys(state.stops).length;
-  const words = Object.keys(state.words).length;
   const here = currentPlaceIndex(state);
-  const done = (i: number) => unitsOfPlace(PLACES[i]).every((u) => u.stops.every((x) => state.stops[x.id]));
+  const days = Array.from({ length: 7 }, (_, k) => now - (6 - k) * DAY);
   return (
-    <View style={{ backgroundColor: colors.accent, borderRadius: radius.xl, borderBottomWidth: 5, borderColor: colors.accentDark, padding: 18, gap: 14 }}>
+    <View style={{ backgroundColor: colors.accent, borderRadius: radius.xl, borderBottomWidth: 5, borderColor: colors.accentDark, padding: 18, gap: 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={{ fontFamily: fonts.cond, fontSize: 15, color: '#BFD3EC' }}>Passaporte</Text>
@@ -198,15 +96,44 @@ function Passport() {
             Your journey
           </Text>
         </View>
-        <Guarda size={52} still tappable={false} />
+        <Guarda size={50} still tappable={false} />
       </View>
-      <Text style={{ fontFamily: fonts.sansMedium, fontSize: 16, lineHeight: 22, color: colors.onAccent }}>
-        {streak > 0 ? `${streak} day${streak === 1 ? '' : 's'} in a row. ` : ''}
-        {stops} of {ALL_STOPS.length} stops, {words} words and {xpTotal(state)} XP so far.
-      </Text>
+
+      <View style={{ gap: 6 }}>
+        <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.onAccent }}>
+          {streak > 0 ? `${streak} day${streak === 1 ? '' : 's'} in a row` : 'Ride today to start a streak'}
+        </Text>
+        <View style={{ flexDirection: 'row' }} accessibilityLabel={`This week: ${days.filter((d) => (state.xpByDay[dayKey(d)] ?? 0) > 0).length} of 7 days`}>
+          {days.map((d, k) => {
+            const rode = (state.xpByDay[dayKey(d)] ?? 0) > 0;
+            const today = k === 6;
+            return (
+              <View key={k} style={{ flex: 1, alignItems: 'center', gap: 4 }}>
+                <View
+                  style={{
+                    width: 32,
+                    height: 32,
+                    borderRadius: 16,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: rode ? (today ? colors.tram : '#F4E3A1') : 'transparent',
+                    borderWidth: rode ? 0 : 2,
+                    borderStyle: 'dashed',
+                    borderColor: today ? colors.tram : '#8FB2DE',
+                  }}
+                >
+                  {rode ? <CheckIcon color={colors.accent} size={16} /> : null}
+                </View>
+                <Text style={{ fontFamily: today ? fonts.bold : fonts.sansSemi, fontSize: 12, color: today ? colors.onAccent : '#BFD3EC' }}>{LETTERS[new Date(d).getDay()]}</Text>
+              </View>
+            );
+          })}
+        </View>
+      </View>
+
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {PLACES.map((p, i) => {
-          const isDone = done(i);
+          const isDone = placeDone(state, p);
           const isHere = i === here && !isDone;
           if (!isDone && !isHere) return null;
           return (
@@ -216,14 +143,14 @@ function Passport() {
               accessibilityLabel={isDone ? `${p.name} stamp. Open its postcard` : `${p.name}, you're here. Open its postcard`}
               onPress={() => router.push({ pathname: '/arrive/[id]', params: { id: p.id, look: '1' } })}
               style={({ pressed }) => ({
-                transform: [{ rotate: `${[-4, 3, -2, 5, -5, 2][i % 6]}deg` }],
+                transform: [{ rotate: `${[-4, 3, -2, 4, -3, 2][i % 6]}deg` }],
                 borderWidth: 2,
                 borderStyle: isDone ? 'solid' : 'dashed',
                 borderColor: isDone ? '#F4E3A1' : '#8FB2DE',
                 borderRadius: 8,
                 paddingHorizontal: 12,
                 paddingVertical: 6,
-                minWidth: 88,
+                minWidth: 80,
                 alignItems: 'center',
                 opacity: pressed ? 0.7 : 1,
               })}
@@ -237,5 +164,14 @@ function Passport() {
   );
 }
 
-const card = { backgroundColor: colors.surface, borderRadius: radius.lg, borderBottomWidth: 3, borderColor: colors.ledge, padding: 16, gap: 10 } as const;
-const h = { fontFamily: fonts.bold, fontSize: 16, color: colors.ink } as const;
+function Figure({ value, label }: { value: number; label: string }) {
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.surface, borderRadius: radius.lg, borderBottomWidth: 3, borderColor: colors.ledge, paddingVertical: 10, alignItems: 'center' }}>
+      <Text style={{ fontFamily: fonts.condBold, fontSize: 26, color: colors.accent }}>{value}</Text>
+      <Text style={{ fontFamily: fonts.sansSemi, fontSize: 13, color: colors.muted }}>{label}</Text>
+    </View>
+  );
+}
+
+const h2 = { fontFamily: fonts.bold, fontSize: 17, color: colors.ink } as const;
+const card = { backgroundColor: colors.surface, borderRadius: radius.lg, borderBottomWidth: 3, borderColor: colors.ledge, overflow: 'hidden' } as const;

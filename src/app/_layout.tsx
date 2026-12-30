@@ -48,6 +48,8 @@ export default function RootLayout() {
             <Stack.Screen name="verbs/[id]" />
             <Stack.Screen name="verbs/tenses" options={{ presentation: 'modal' }} />
             <Stack.Screen name="arrive/[id]" options={{ animation: 'fade_from_bottom' }} />
+            <Stack.Screen name="settings" />
+            <Stack.Screen name="words" />
             <Stack.Screen name="tour" options={{ gestureEnabled: false, animation: 'fade' }} />
           </Stack>
           <LaunchBica />
