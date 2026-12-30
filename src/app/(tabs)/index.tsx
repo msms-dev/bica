@@ -123,7 +123,7 @@ export default function RouteScreen() {
         </View>
       ) : null}
 
-      <View onLayout={(e) => setSceneTop(e.nativeEvent.layout.y)}>
+      <View onLayout={(e) => setSceneTop(e.nativeEvent.layout.y)} style={{ marginBottom: -32 }}>
       <RouteScene
         unit={unit}
         onNextY={sceneTop ? focus : undefined}

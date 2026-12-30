@@ -10,11 +10,13 @@ import { useStore } from '../engine/store.tsx';
 import { colors, fonts } from '../theme/tokens.ts';
 import { CheckIcon } from './icons.tsx';
 import { Guarda, type Mood } from './Guarda.tsx';
+import { GROUND, Ground, QUAY } from './RouteGround.tsx';
 
 const ROW = 88;
 const XS = [0.34, 0.6, 0.42, 0.24, 0.5, 0.72, 0.46];
 const SKY_TOP = 50;
-const BOTTOM = 120;
+/** Room under the first stop: the place's waterfront or ground. */
+const BOTTOM = GROUND + 20;
 
 /** A smooth path through points (Catmull-Rom turned into curves). */
 function smooth(pts: { x: number; y: number }[]): string {
@@ -58,7 +60,8 @@ export function RouteScene({
   // First stop at the bottom, the end of the line at the top right.
   const pts = stops.map((_, i) => ({ x: XS[i % XS.length] * w, y: height - BOTTOM - i * ROW }));
   const end = { x: w * 0.78, y: height - BOTTOM - n * ROW + 20 };
-  const startPt = { x: w * 0.18, y: height - 30 };
+  // The line starts on the quay (or street) at the bottom of the hill.
+  const startPt = { x: w * 0.12, y: height - QUAY + 6 };
   const track = smooth([startPt, ...pts, end]);
   const place = placeOfUnit(unit.id).id;
   const focusY = nextIndex === -1 ? end.y : pts[nextIndex]?.y;
@@ -137,9 +140,8 @@ export function RouteScene({
   );
 }
 
-/** Sky, sun, hills, small white houses and the place's landmark, all flat. */
+/** Sky, sun, hills, small white houses, the place's landmark and its ground, all flat. */
 function Backdrop({ place, w, h }: { place: PlaceId; w: number; h: number }) {
-  const water = place === 'porto' || place === 'coimbra' || place === 'aveiro' || place === 'douro' || place === 'lisboa' || place === 'algarve';
   const hillTop = SKY_TOP + 120;
   return (
     <G>
@@ -152,16 +154,7 @@ function Backdrop({ place, w, h }: { place: PlaceId; w: number; h: number }) {
       {[0.1, 0.82, 0.14, 0.86].map((fx, i) => (
         <House key={i} x={w * fx} y={hillTop + 120 + i * ((h - hillTop - 300) / 4)} />
       ))}
-      {water ? <Rect x={0} y={h - 70} width={w} height={70} fill={colors.river} /> : null}
-      {place === 'porto' || place === 'douro' ? (
-        <G>
-          <Path d={`M0 ${h - 70} Q${w / 2} ${h - 220} ${w} ${h - 70}`} stroke="#5A6170" strokeWidth={6} fill="none" />
-          <Path d={`M0 ${h - 118} H${w}`} stroke="#5A6170" strokeWidth={5} />
-          {[0.28, 0.39, 0.5, 0.61, 0.72].map((t) => (
-            <Path key={t} d={`M${w * t} ${h - 118} V${h - 70 - 300 * t * (1 - t)}`} stroke="#5A6170" strokeWidth={3} />
-          ))}
-        </G>
-      ) : null}
+      <Ground place={place} w={w} h={h} />
     </G>
   );
 }
